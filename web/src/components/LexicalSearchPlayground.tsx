@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowUpRight, Search } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Search, Sparkles } from 'lucide-react';
 import { runLexicalSearch } from '../lib/searchAndReceipts';
 import type { RepoFileRecord } from '../types/dataset';
 
@@ -9,10 +9,10 @@ interface LexicalSearchPlaygroundProps {
 }
 
 const PRESET_QUERIES = [
-  { label: 'max_retries (v1 vs v2 decoy)', query: 'max_retries' },
+  { label: 'max_retries (deprecated decoy)', query: 'max_retries' },
   { label: 'rate_limit (legacy trap)', query: 'rate_limit' },
-  { label: 'Café (EU-Central runbook)', query: 'Café' },
-  { label: 'SAML (absent feature)', query: 'SAML' },
+  { label: 'Café (runbook SLA)', query: 'Café' },
+  { label: 'SAML (unconfigured)', query: 'SAML' },
   { label: 'verify_webhook_hmac', query: 'verify_webhook_hmac' },
   { label: 'DEFAULT_HEALTH_PORT', query: 'DEFAULT_HEALTH_PORT' },
 ];
@@ -39,24 +39,24 @@ export function LexicalSearchPlayground({
 
   return (
     <section
-      aria-label="Interactive Client-Side Lexical Search Playground"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+      aria-label="Try It Yourself: Search the Sample Repo"
+      className="rounded-xl border border-indigo-200/80 bg-white p-5 shadow-xs"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Search className="h-4 w-4 text-indigo-600" />
-            <h2 className="text-sm font-semibold text-slate-900">
-              Interactive Code Search Playground (Browser Grep)
+          <div className="flex flex-wrap items-center gap-2">
+            <Sparkles className="h-4 w-4 text-indigo-600" />
+            <h2 className="text-sm font-bold tracking-tight text-slate-900">
+              Try It Yourself: Search the Sample Repo
             </h2>
-            <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
-              12 beacon-config-service files
+            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-indigo-800 ring-1 ring-indigo-200">
+              Interactive Sandbox · Runs in Browser
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Search the repository directly in your browser to see which lines plain grep hits,
-            including deprecated v1 decoy files (<code>legacy_v1.toml</code>,{' '}
-            <code>changelog_v1.md</code>) alongside active code
+          <p className="mt-1 text-xs text-slate-600">
+            Search the 12-file sample repo directly in your browser (separate from the measured
+            results above) to see why plain keyword search pulls up deprecated decoy files like{' '}
+            <code className="font-mono">legacy_v1.toml</code> alongside active code.
           </p>
         </div>
 
@@ -78,8 +78,8 @@ export function LexicalSearchPlayground({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search synthetic repository files"
-            placeholder="Search terms across all 12 files (e.g. max_retries, Café, SAML)..."
+            aria-label="Try It Yourself: Search the Sample Repo"
+            placeholder="Try searching max_retries, rate_limit, Café, or SAML..."
             className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
           />
         </div>
@@ -101,19 +101,19 @@ export function LexicalSearchPlayground({
             onChange={(e) => setExcludeLegacyDecoys(e.target.checked)}
             className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
           />
-          Filter out v1 decoys
+          Hide deprecated decoys
         </label>
       </div>
 
       {/* Quick Presets */}
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="font-medium text-slate-500">Presets:</span>
+        <span className="font-medium text-slate-500">Try a query:</span>
         {PRESET_QUERIES.map((p) => (
           <button
             key={p.query}
             type="button"
             onClick={() => setQuery(p.query)}
-            className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition ${
+            className={`rounded-md border px-2 py-0.5 text-[11px] transition ${
               query === p.query
                 ? 'border-indigo-500 bg-indigo-50 font-semibold text-indigo-900'
                 : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-white'
@@ -135,8 +135,8 @@ export function LexicalSearchPlayground({
             <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-3 py-2">File &amp; Line</th>
-                <th className="px-3 py-2">Found Code Line</th>
-                <th className="px-3 py-2">Source Status</th>
+                <th className="px-3 py-2">Matching Code Line</th>
+                <th className="px-3 py-2">Active vs. Decoy</th>
                 <th className="px-3 py-2 text-right">Inspect</th>
               </tr>
             </thead>
@@ -158,7 +158,7 @@ export function LexicalSearchPlayground({
                     {hit.isLegacyDecoy ? (
                       <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
                         <AlertTriangle className="h-2.5 w-2.5" />
-                        Deprecated V1 Decoy
+                        Deprecated Decoy
                       </span>
                     ) : (
                       <span className="inline-flex items-center rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">

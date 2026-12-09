@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ABLATION_DATASET } from 'virtual:ablation-dataset';
 import {
   AlertCircle,
+  BarChart2,
   CheckCircle2,
   FlaskConical,
   GitCommitHorizontal,
@@ -17,7 +18,7 @@ import { TaskTraceExplorer } from './components/TaskTraceExplorer';
 export function App() {
   const [datasetMode, setDatasetMode] = useState<DatasetMode>('live');
   const isLive = datasetMode === 'live';
-  const [selectedCaseId, setSelectedCaseId] = useState<string>('task_04_rate_limit_burst');
+  const [selectedCaseId, setSelectedCaseId] = useState<string>('task_05_feature_flag_precedence');
   const [externalFileRequest, setExternalFileRequest] = useState<{
     path: string;
     token: number;
@@ -66,12 +67,13 @@ export function App() {
                 </h1>
                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
                   <GitCommitHorizontal className="h-3.5 w-3.5 text-slate-400" />
-                  {replay.repo.repo_id} @ {replay.repo.commit} ({replay.repo.file_count} files)
+                  {replay.repo.repo_id} ({replay.repo.file_count} files)
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                Does adding an <code className="font-mono text-slate-700">osp-gen1</code> lookup step
-                on top of grep/AST search actually help a coding agent ship more passing code edits?
+                Comparing standard grep + AST search against adding an{' '}
+                <code className="font-mono text-slate-700">osp-gen1</code> lookup step on real code
+                edit tasks
               </p>
             </div>
           </div>
@@ -80,192 +82,207 @@ export function App() {
             <div
               role="group"
               aria-label="Dataset mode"
-              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5 text-xs font-medium"
+              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5 text-xs font-semibold"
             >
               <button
                 type="button"
                 onClick={() => setDatasetMode('live')}
-                className={`rounded-md px-2.5 py-1 transition ${
+                className={`rounded-md px-3 py-1 transition ${
                   isLive
                     ? 'bg-emerald-700 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Live osp-gen1 ({liveRunDate})
+                Live osp-gen1 run
               </button>
               <button
                 type="button"
                 onClick={() => setDatasetMode('fixture')}
-                className={`rounded-md px-2.5 py-1 transition ${
+                className={`rounded-md px-3 py-1 transition ${
                   !isLive
                     ? 'bg-amber-600 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Synthetic Fixture
+                Offline sample data
               </button>
             </div>
 
             {isLive ? (
               <span
                 role="status"
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold tracking-wide text-emerald-900 shadow-2xs"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900 shadow-2xs"
               >
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                LIVE RUN · osp-gen1 · {liveRunDate}
+                Live run · {liveRunDate}
               </span>
             ) : (
               <span
                 role="status"
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold tracking-wide text-amber-900 shadow-2xs"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 shadow-2xs"
               >
                 <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
-                SYNTHETIC FIXTURE REPLAY · LIVE NOT RUN
+                Offline sample data · live API not run
               </span>
             )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1400px] space-y-5 px-6 py-5">
-        {/* How osp-gen1 is used & Measured Performance Strip */}
+      <main className="mx-auto max-w-[1400px] space-y-6 px-6 py-5">
+        {/* Narrative Overview + Approach Cards + Measured Live Summary */}
         <OspGen1Explainer liveReplay={ABLATION_DATASET.liveReplay} />
 
-        {/* Headline KPI Cards */}
-        <section aria-label="Headline Ablation Metrics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Passing Tasks (N = 8)</span>
-              <CheckCircle2 className="h-4 w-4 text-indigo-600" />
-            </div>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-indigo-700">
-                {selSummary?.tasks_passed}/{selSummary?.n_cases}
+        {/* Measured Results Section */}
+        <section aria-label="Measured Results" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+            <div className="flex items-center gap-2">
+              <BarChart2 className="h-4 w-4 text-indigo-600" />
+              <h2 className="text-sm font-bold tracking-tight text-slate-900">
+                Measured Results
+              </h2>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  isLive
+                    ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                    : 'bg-amber-50 text-amber-900 ring-1 ring-amber-200'
+                }`}
+              >
+                {isLive ? `Live osp-gen1 run (${liveRunDate})` : 'Offline sample data'}
               </span>
-              <span className="text-xs font-medium text-slate-600">
-                vs {nativeSummary?.tasks_passed}/{nativeSummary?.n_cases} plain search
-              </span>
             </div>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Isolated-clone edits: {selSummary?.edit_tasks_passed}/6 vs{' '}
-              {nativeSummary?.edit_tasks_passed}/6 · {selSummary?.timeouts}/8 timeouts ·{' '}
-              {Math.round((selSummary?.abstention_accuracy ?? 0) * 100)}% abstain
-            </p>
+            <span className="text-xs text-slate-500">
+              Recorded outcomes across all 8 tasks — click any task or chart callout to inspect
+              details
+            </span>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Found Code vs. Passing Edits</span>
-              <FlaskConical className="h-4 w-4 text-rose-600" />
+          {/* Headline KPI Cards */}
+          <div
+            aria-label="Headline Comparison Metrics"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Tasks Passed (8 total)</span>
+                <CheckCircle2 className="h-4 w-4 text-indigo-600" />
+              </div>
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-bold text-indigo-700">
+                  {selSummary?.tasks_passed}/{selSummary?.n_cases}
+                </span>
+                <span className="text-xs font-medium text-slate-600">
+                  vs {nativeSummary?.tasks_passed}/{nativeSummary?.n_cases} standard search
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Code edits: {selSummary?.edit_tasks_passed}/6 vs {nativeSummary?.edit_tasks_passed}
+                /6 · {selSummary?.timeouts}/8 timeouts ·{' '}
+                {Math.round((selSummary?.abstention_accuracy ?? 0) * 100)}% Correct &apos;Not
+                found&apos;
+              </p>
             </div>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-slate-900">
-                {recallHits}/7
-              </span>
-              <span className="text-xs font-medium text-slate-600">
-                {recallPct}% tied across arms
-              </span>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Found Right Code vs. Working Fix</span>
+                <FlaskConical className="h-4 w-4 text-rose-600" />
+              </div>
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-bold text-slate-900">
+                  {recallHits}/7
+                </span>
+                <span className="text-xs font-medium text-slate-600">
+                  {recallPct}% tied across both setups
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                {isLive
+                  ? 'Tasks 7 & 8 find the right code yet still fail isolated-clone unit tests'
+                  : 'Task 8 finds the right code on both setups yet still fails unit tests'}
+              </p>
             </div>
-            <p className="mt-1 text-[11px] text-slate-500">
-              {isLive ? (
+
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Where Standard Search Wins</span>
+                <Scale className="h-4 w-4 text-emerald-600" />
+              </div>
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="font-mono text-xl font-bold text-emerald-700">
+                  {isLive ? 'Tasks 1, 3, 4' : 'Task 4'}
+                </span>
+                <span className="text-xs font-medium text-slate-600">
+                  {isLive ? '1 fewer call each' : '+ fewer calls on Tasks 1 & 3'}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                {isLive
+                  ? 'Standard grep + AST matches Tasks 1, 3, and 4 with 1 fewer step; both miss Task 2 decoy'
+                  : 'Standard search passes Task 4 (6 calls) while lookup hits deprecated rate-limit decoy'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>osp-gen1 Lookup Tokens &amp; Cost</span>
+                {isLive ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 text-slate-400" />
+                )}
+              </div>
+              {isLive && selSummary?.total_measured_tokens != null ? (
                 <>
-                  <code>task_07</code> &amp; <code>task_08</code> find the right code yet still fail
-                  clone edit tests
+                  <div className="mt-1.5 flex items-baseline gap-2">
+                    <span className="font-mono text-2xl font-bold text-emerald-700">
+                      {selSummary.total_measured_tokens.toLocaleString()} tok
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-emerald-800">
+                      ${(selSummary.total_measured_cost_usd ?? 0).toFixed(6)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Avg {avgProvMs?.toFixed(1)} ms model /{' '}
+                    {avgNetMs ? (avgNetMs / 1000).toFixed(2) : '—'} s network ·{' '}
+                    {selSummary.tokens_per_success} tok/pass
+                  </p>
                 </>
               ) : (
                 <>
-                  <code>task_08</code> finds the right code on both arms yet still fails unit tests
+                  <div className="mt-1.5 flex items-baseline gap-2">
+                    <span className="font-mono text-2xl font-bold text-slate-700">Not run</span>
+                    <span className="text-xs text-slate-500">(offline sample data)</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Code read (<code>8,587</code> chars) is never counted as billed API tokens
+                  </p>
                 </>
               )}
-            </p>
+            </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Where Plain Search Wins</span>
-              <Scale className="h-4 w-4 text-emerald-600" />
-            </div>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-emerald-700">
-                {isLive ? 'T01/03/04' : 'T04'}
-              </span>
-              <span className="text-xs font-medium text-slate-600">
-                {isLive ? 'fewer calls · T02 decoy miss' : '+ fewer calls on T01 & T03'}
-              </span>
-            </div>
-            <p className="mt-1 text-[11px] text-slate-500">
-              {isLive ? (
-                <>
-                  Plain grep/AST matches <code>T01</code>/<code>T03</code>/<code>T04</code> with 1
-                  fewer call; both hit decoy on <code>task_02</code>
-                </>
-              ) : (
-                <>
-                  Plain search passes <code>task_04</code> (6 calls) while lookup cites deprecated{' '}
-                  <code>legacy_rate_limit</code>
-                </>
-              )}
-            </p>
-          </div>
+          {/* Section 1: Charts */}
+          <AblationChartsSection
+            replay={replay}
+            onSelectTask={(caseId) => {
+              setSelectedCaseId(caseId);
+              scrollToTrace();
+            }}
+          />
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Live Lookup Tokens / Cost</span>
-              {isLive ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              ) : (
-                <AlertCircle className="h-4 w-4 text-slate-400" />
-              )}
-            </div>
-            {isLive && selSummary?.total_measured_tokens != null ? (
-              <>
-                <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="font-mono text-2xl font-bold text-emerald-700">
-                    {selSummary.total_measured_tokens.toLocaleString()} tok
-                  </span>
-                  <span className="font-mono text-xs font-semibold text-emerald-800">
-                    ${(selSummary.total_measured_cost_usd ?? 0).toFixed(6)}
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Avg {avgProvMs?.toFixed(1)}ms prov / {avgNetMs ? (avgNetMs / 1000).toFixed(2) : '—'}s
-                  net · {selSummary.tokens_per_success} tok/pass (coding LLM: null)
-                </p>
-              </>
-            ) : (
-              <>
-                <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="font-mono text-2xl font-bold text-slate-700">N/A</span>
-                  <span className="font-mono text-xs text-slate-500">(null · offline replay)</span>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Read chars (<code>8,587</code>) are never equated to billed tokens; no live API ran
-                </p>
-              </>
-            )}
+          {/* Section 2: Task-by-Task Explorer */}
+          <div id="task-trace-explorer">
+            <TaskTraceExplorer
+              dataset={activeDataset}
+              selectedCaseId={selectedCaseId}
+              onSelectCase={setSelectedCaseId}
+              externalFileRequest={externalFileRequest}
+            />
           </div>
         </section>
 
-        {/* Section 1: Evidence Retrieval vs Edit Completion & Tool-Call Charts */}
-        <AblationChartsSection
-          replay={replay}
-          onSelectTask={(caseId) => {
-            setSelectedCaseId(caseId);
-            scrollToTrace();
-          }}
-        />
-
-        {/* Section 2: Interactive Per-Task Trace & Pinned Control Manifest Inspector */}
-        <div id="task-trace-explorer">
-          <TaskTraceExplorer
-            dataset={activeDataset}
-            selectedCaseId={selectedCaseId}
-            onSelectCase={setSelectedCaseId}
-            externalFileRequest={externalFileRequest}
-          />
-        </div>
-
-        {/* Section 3: Client-Side Lexical Search Playground */}
+        {/* Interactive Sandbox Section (Clearly Separated from Measured Results) */}
         <LexicalSearchPlayground
           repoFiles={repoFiles}
           onOpenFileInViewer={(path) => {
@@ -278,12 +295,13 @@ export function App() {
       <footer className="mt-8 border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2 px-6 py-4 text-xs text-slate-500">
           <div>
-            <strong>agent-search-ablation</strong> · 100% static bundle · trace schema{' '}
-            <code className="font-mono">v{replay.trace_schema_version}</code> · {replay.live_api_note}
+            <strong>agent-search-ablation</strong> · Static comparison bundle ·{' '}
+            {isLive
+              ? `Live osp-gen1 run recorded ${liveRunDate} (coding-LLM tokens not measured)`
+              : 'Offline sample data replay (live API not run)'}
           </div>
           <div className="font-mono text-[11px] text-slate-400">
-            Code: MIT · Synthetic Fixtures: CC0 1.0 ·{' '}
-            {isLive ? `Live API: osp-gen1 (${liveRunDate})` : 'Live API: not run'}
+            Code: MIT · Sample Repo: CC0 1.0
           </div>
         </div>
       </footer>

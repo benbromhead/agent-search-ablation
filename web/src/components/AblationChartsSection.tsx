@@ -19,14 +19,14 @@ interface AblationChartsSectionProps {
 }
 
 const SHORT_TASK_LABELS: Record<string, string> = {
-  task_01_unique_health_port: 'T01',
-  task_02_active_retry_cap: 'T02',
-  task_03_unicode_sla_budget: 'T03',
-  task_04_rate_limit_burst: 'T04*',
-  task_05_feature_flag_precedence: 'T05',
-  task_06_unconfigured_saml_issuer: 'T06',
-  task_07_cross_module_audit_trace: 'T07†',
-  task_08_webhook_hmac_rotation: 'T08‡',
+  task_01_unique_health_port: 'Task 1',
+  task_02_active_retry_cap: 'Task 2',
+  task_03_unicode_sla_budget: 'Task 3',
+  task_04_rate_limit_burst: 'Task 4',
+  task_05_feature_flag_precedence: 'Task 5',
+  task_06_unconfigured_saml_issuer: 'Task 6',
+  task_07_cross_module_audit_trace: 'Task 7',
+  task_08_webhook_hmac_rotation: 'Task 8',
 };
 
 export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSectionProps) {
@@ -45,37 +45,36 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
   const splitMetricData = [
     {
       metric: 'Tasks Passed (8)',
-      native_search: Math.round(nativeSummary.task_pass_rate * 100),
-      native_search_plus_selector: Math.round(selSummary.task_pass_rate * 100),
+      standardSearch: Math.round(nativeSummary.task_pass_rate * 100),
+      withLookup: Math.round(selSummary.task_pass_rate * 100),
       nativeLabel: `${nativeSummary.tasks_passed}/${nativeSummary.n_cases}`,
       selLabel: `${selSummary.tasks_passed}/${selSummary.n_cases}`,
     },
     {
-      metric: 'Clone Edits (6)',
-      native_search: Math.round((nativeSummary.edit_tasks_passed / nativeSummary.edit_tasks_total) * 100),
-      native_search_plus_selector: Math.round(
-        (selSummary.edit_tasks_passed / selSummary.edit_tasks_total) * 100,
+      metric: 'Code Edits (6)',
+      standardSearch: Math.round(
+        (nativeSummary.edit_tasks_passed / nativeSummary.edit_tasks_total) * 100,
       ),
+      withLookup: Math.round((selSummary.edit_tasks_passed / selSummary.edit_tasks_total) * 100),
       nativeLabel: `${nativeSummary.edit_tasks_passed}/${nativeSummary.edit_tasks_total}`,
       selLabel: `${selSummary.edit_tasks_passed}/${selSummary.edit_tasks_total}`,
     },
     {
       metric: 'Found Code (7)',
-      native_search: Math.round(nativeSummary.evidence_recall * 100),
-      native_search_plus_selector: Math.round(selSummary.evidence_recall * 100),
+      standardSearch: Math.round(nativeSummary.evidence_recall * 100),
+      withLookup: Math.round(selSummary.evidence_recall * 100),
       nativeLabel: `${nativeRecallHits}/7`,
       selLabel: `${selRecallHits}/7`,
     },
     {
-      metric: 'Abstention (1)',
-      native_search: Math.round(nativeSummary.abstention_accuracy * 100),
-      native_search_plus_selector: Math.round(selSummary.abstention_accuracy * 100),
+      metric: "Correct 'Not found' (1)",
+      standardSearch: Math.round(nativeSummary.abstention_accuracy * 100),
+      withLookup: Math.round(selSummary.abstention_accuracy * 100),
       nativeLabel: `${Math.round(nativeSummary.abstention_accuracy)}/1`,
       selLabel: `${Math.round(selSummary.abstention_accuracy)}/1`,
     },
   ];
 
-  // Build paired per-task call & read-char data
   const orderedCaseIds = Array.from(new Set(replay.rows.map((r) => r.case_id)));
   const perTaskData = orderedCaseIds.map((caseId) => {
     const nat = replay.rows.find((r) => r.case_id === caseId && r.arm === 'native_search');
@@ -93,24 +92,25 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
   });
 
   return (
-    <section aria-label="Evidence Retrieval vs Edit Completion Split Charts" className="space-y-4">
+    <section aria-label="Comparison Charts" className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Left Chart: Retrieval vs Completion Split */}
+        {/* Left Chart: Finding Code vs Working Fixes */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="mb-3 flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 shrink-0 text-indigo-600" />
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Found Code vs. Passing Edits Split (N = 8)
-                </h2>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Found Code vs. Passing Fixes (8 Tasks)
+                </h3>
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
-                Finding the right code is tied at {selRecallHits}/7 ({recallPctStr}%); timeouts &amp; failed clone edits stay in the denominator
+                Both setups find the right code on {selRecallHits}/7 tasks ({recallPctStr}%); failed
+                edits and timeouts stay counted in the total
               </p>
             </div>
             <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-semibold text-slate-700">
-              6 edits · 2 read-only
+              6 edits · 2 checks
             </span>
           </div>
 
@@ -155,8 +155,8 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   wrapperStyle={{ fontSize: '12px', paddingTop: '6px' }}
                 />
                 <Bar
-                  dataKey="native_search"
-                  name="Plain Search (grep/AST)"
+                  dataKey="standardSearch"
+                  name="Standard grep + AST search"
                   fill="#059669"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={34}
@@ -171,8 +171,8 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   />
                 </Bar>
                 <Bar
-                  dataKey="native_search_plus_selector"
-                  name="Search + osp-gen1 Lookup"
+                  dataKey="withLookup"
+                  name="Standard search + osp-gen1 lookup"
                   fill="#4f46e5"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={34}
@@ -190,7 +190,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
             </ResponsiveContainer>
           </div>
 
-          {/* Failure & Denominator Taxonomy */}
+          {/* Clickable Miss Callouts */}
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-[11px]">
             <button
               type="button"
@@ -199,10 +199,12 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
             >
               <div className="flex items-center gap-1 font-semibold">
                 <FlaskConical className="h-3 w-3 text-rose-600" />
-                Failed Runs ({nativeSummary.failed_runs} vs {selSummary.failed_runs})
+                Failed Edits ({nativeSummary.failed_runs} vs {selSummary.failed_runs})
               </div>
               <div className="mt-0.5 text-[10px] text-rose-800">
-                {isLive ? 'T07 & T08: found right code, edit failed' : 'T08: found right code, test failed'}
+                {isLive
+                  ? 'Tasks 7 & 8: found code, edit failed'
+                  : 'Task 8: found code, test failed'}
               </div>
             </button>
             <button
@@ -215,7 +217,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                 Timeouts ({nativeSummary.timeouts} vs {selSummary.timeouts})
               </div>
               <div className="mt-0.5 text-[10px] text-slate-600">
-                {isLive ? '0 timeouts across N=8 live tasks' : 'T07 kept in N=8 denominator'}
+                {isLive ? '0 timeouts across all 8 tasks' : 'Task 7 timed out in sample data'}
               </div>
             </button>
             <button
@@ -227,32 +229,34 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
             >
               <div className="flex items-center gap-1 font-semibold">
                 <AlertTriangle className="h-3 w-3 text-amber-600" />
-                Decoy / Wrong File ({nativeSummary.valid_span_wrong_evidence} vs{' '}
+                Real Quote, Wrong File ({nativeSummary.valid_span_wrong_evidence} vs{' '}
                 {selSummary.valid_span_wrong_evidence})
               </div>
               <div className="mt-0.5 text-[10px] text-amber-800">
-                {isLive ? 'T02: legacy_v1.toml decoy hit' : 'T04: lookup hits legacy decoy'}
+                {isLive
+                  ? 'Task 2: hit legacy_v1.toml decoy'
+                  : 'Task 4: lookup hit legacy decoy'}
               </div>
             </button>
           </div>
         </div>
 
-        {/* Right Chart: Per-Task Tool Calls & Read/Selector Chars */}
+        {/* Right Chart: Per-Task Tool Calls & Code Volume */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="mb-3 flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <Wrench className="h-4 w-4 shrink-0 text-amber-600" />
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Tool Calls &amp; Read Volume (Plain Search Wins &amp; Overhead)
-                </h2>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Tool Calls &amp; Code Volume per Task
+                </h3>
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
                 {rightChartMode === 'calls'
                   ? isLive
-                    ? `${nativeSummary.total_tool_calls} vs ${selSummary.total_tool_calls} total tool calls — plain search saves 1 call on T01, T03 & T04; osp-gen1 wins T05 & T06`
-                    : '35 vs 43 total tool calls — plain search wins outright on T04 and saves calls on T01 & T03'
-                  : '8,587 characters read on both arms (+8,587 lookup input chars; chars != tokens)'}
+                    ? `${nativeSummary.total_tool_calls} vs ${selSummary.total_tool_calls} total calls — standard search saves 1 step on Tasks 1, 3 & 4; osp-gen1 wins Tasks 5 & 6`
+                    : `${nativeSummary.total_tool_calls} vs ${selSummary.total_tool_calls} total calls — standard search wins Task 4 and saves steps on Tasks 1 & 3`
+                  : '8,587 characters of code read on both setups (+8,587 characters sent to osp-gen1)'}
               </p>
             </div>
             <div className="inline-flex shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
@@ -276,7 +280,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Read / Lookup Chars
+                Code Read vs. Sent
               </button>
             </div>
           </div>
@@ -293,7 +297,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={{ fill: '#334155', fontSize: 11, fontWeight: 600 }}
+                    tick={{ fill: '#334155', fontSize: 11, fontWeight: 500 }}
                     axisLine={{ stroke: '#cbd5e1' }}
                     tickLine={false}
                   />
@@ -321,7 +325,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   />
                   <Bar
                     dataKey="nativeCalls"
-                    name="Plain Search (35 total)"
+                    name={`Standard grep + AST search (${nativeSummary.total_tool_calls} total)`}
                     fill="#059669"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={22}
@@ -337,7 +341,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   </Bar>
                   <Bar
                     dataKey="selectorCalls"
-                    name="Search + osp-gen1 (43 total)"
+                    name={`Standard search + osp-gen1 (${selSummary.total_tool_calls} total)`}
                     fill="#d97706"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={22}
@@ -364,7 +368,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={{ fill: '#334155', fontSize: 11, fontWeight: 600 }}
+                    tick={{ fill: '#334155', fontSize: 11, fontWeight: 500 }}
                     axisLine={{ stroke: '#cbd5e1' }}
                     tickLine={false}
                   />
@@ -396,7 +400,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   />
                   <Bar
                     dataKey="filesReadChars"
-                    name="Files Read Chars (both arms)"
+                    name="Code read (both setups)"
                     fill="#334155"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={22}
@@ -404,7 +408,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   />
                   <Bar
                     dataKey="selectorInputChars"
-                    name="Lookup Input Chars (extra)"
+                    name="Code sent to osp-gen1"
                     fill="#d97706"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={22}
@@ -419,129 +423,135 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
             <div className="text-emerald-900">
               {isLive ? (
                 <>
-                  <strong>Plain search uses fewer calls on</strong>{' '}
+                  <strong>Standard search is leaner on</strong>{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_01_unique_health_port')}
-                    className="font-mono font-semibold underline decoration-emerald-400 underline-offset-2"
+                    className="font-semibold underline decoration-emerald-400 underline-offset-2"
                   >
-                    T01
+                    Task 1
                   </button>
                   ,{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_03_unicode_sla_budget')}
-                    className="font-mono font-semibold underline decoration-emerald-400 underline-offset-2"
+                    className="font-semibold underline decoration-emerald-400 underline-offset-2"
                   >
-                    T03
+                    Task 3
                   </button>
                   ,{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_04_rate_limit_burst')}
-                    className="font-mono font-semibold underline decoration-emerald-400 underline-offset-2"
+                    className="font-semibold underline decoration-emerald-400 underline-offset-2"
                   >
-                    T04
+                    Task 4
                   </button>{' '}
-                  · osp-gen1 wins{' '}
+                  · <strong>osp-gen1 wins</strong>{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_05_feature_flag_precedence')}
-                    className="font-mono font-bold underline decoration-indigo-400 underline-offset-2"
+                    className="font-semibold text-indigo-800 underline decoration-indigo-400 underline-offset-2"
                   >
-                    T05
+                    Task 5
                   </button>{' '}
                   &amp;{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_06_unconfigured_saml_issuer')}
-                    className="font-mono font-bold underline decoration-indigo-400 underline-offset-2"
+                    className="font-semibold text-indigo-800 underline decoration-indigo-400 underline-offset-2"
                   >
-                    T06
+                    Task 6
                   </button>
                 </>
               ) : (
                 <>
-                  <strong>Native wins outright on</strong>{' '}
+                  <strong>Standard search wins outright on</strong>{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_04_rate_limit_burst')}
-                    className="font-mono font-bold underline decoration-emerald-400 underline-offset-2 hover:text-emerald-950"
+                    className="font-semibold underline decoration-emerald-400 underline-offset-2 hover:text-emerald-950"
                   >
-                    T04*
+                    Task 4
                   </button>{' '}
-                  (6 vs 7 calls, PASS vs legacy decoy) &amp; fewer calls on{' '}
+                  (6 vs 7 calls) &amp; saves steps on{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_01_unique_health_port')}
-                    className="font-mono font-semibold underline decoration-slate-300 underline-offset-2"
+                    className="font-semibold underline decoration-slate-300 underline-offset-2"
                   >
-                    T01
-                  </button>
-                  ,{' '}
+                    Task 1
+                  </button>{' '}
+                  &amp;{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_03_unicode_sla_budget')}
-                    className="font-mono font-semibold underline decoration-slate-300 underline-offset-2"
+                    className="font-semibold underline decoration-slate-300 underline-offset-2"
                   >
-                    T03
+                    Task 3
                   </button>
                 </>
               )}
             </div>
-            <span className="font-mono text-[10px] text-slate-400">
-              {isLive ? 'T02 decoy · T07/T08 split' : '†T07 timeout · ‡T08 split'}
+            <span className="text-[11px] text-slate-400">
+              {isLive ? 'Task 2 decoy · Tasks 7–8 edit fail' : 'Task 7 timeout · Task 8 edit fail'}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Honest Telemetry & Chars-Not-Tokens Strip */}
+      {/* Plain-English Volume & Cost Footer Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs shadow-xs">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700">
           <span>
-            <strong>Read Chars (both arms):</strong>{' '}
-            <code className="font-mono text-slate-900">8,587</code>
+            <strong>Code read (both setups):</strong>{' '}
+            <code className="font-mono text-slate-900">
+              {nativeSummary.total_files_read_chars.toLocaleString()} chars
+            </code>
           </span>
           <span className="text-slate-300">|</span>
           <span>
-            <strong>Lookup Input Chars:</strong>{' '}
-            <code className="font-mono text-slate-900">8,587</code> (chars ≠ tokens)
+            <strong>Code sent to osp-gen1:</strong>{' '}
+            <code className="font-mono text-slate-900">
+              {(selSummary.total_selector_input_chars ?? 0).toLocaleString()} chars
+            </code>{' '}
+            <span className="text-slate-500">(characters ≠ tokens)</span>
           </span>
           <span className="text-slate-300">|</span>
           <span>
-            <strong>Invalid Citations:</strong> <code className="font-mono text-emerald-700">0</code>
+            <strong>Invalid quotes:</strong>{' '}
+            <code className="font-mono text-emerald-700">{selSummary.invalid_spans}</code>
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-600">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
           {isLive && selSummary.total_measured_tokens != null ? (
             <>
               <span>
-                measured_tokens:{' '}
-                <strong className="text-emerald-800">
+                Billed tokens:{' '}
+                <strong className="font-mono text-emerald-800">
                   {selSummary.total_measured_tokens.toLocaleString()}
                 </strong>
               </span>
               <span>
-                measured_cost_usd:{' '}
-                <strong className="text-emerald-800">
+                Billed cost:{' '}
+                <strong className="font-mono text-emerald-800">
                   ${(selSummary.total_measured_cost_usd ?? 0).toFixed(6)}
                 </strong>
               </span>
-              <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-sans font-semibold text-emerald-800 ring-1 ring-emerald-200">
-                live_api_run: true (osp-gen1)
+              <span className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                Live osp-gen1 run
               </span>
             </>
           ) : (
             <>
               <span>
-                measured_tokens: <strong className="text-slate-900">N/A (null)</strong>
+                Billed tokens: <strong className="font-mono text-slate-900">Not run</strong>
               </span>
               <span>
-                measured_cost_usd: <strong className="text-slate-900">N/A (null)</strong>
+                Billed cost: <strong className="font-mono text-slate-900">Not run</strong>
               </span>
-              <span className="rounded bg-amber-50 px-1.5 py-0.5 font-sans font-semibold text-amber-800 ring-1 ring-amber-200">
-                live_api_run: false
+              <span className="rounded bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 ring-1 ring-amber-200">
+                Offline sample data
               </span>
             </>
           )}
