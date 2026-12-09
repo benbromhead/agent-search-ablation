@@ -52,12 +52,18 @@ function ablationDatasetPlugin(): Plugin {
         'examples',
         'fixture-replay.json',
       );
+      const liveReplayPath = path.join(
+        REPO_ROOT,
+        'examples',
+        'live_osp_gen1_report.json',
+      );
       const synthRoot = path.join(REPO_ROOT, 'fixtures', 'synthetic_repo');
 
       const tasksManifest = JSON.parse(fs.readFileSync(tasksPath, 'utf-8'));
       const goldLabels = JSON.parse(fs.readFileSync(goldPath, 'utf-8'));
       const promptTemplate = normalizeLf(fs.readFileSync(promptPath, 'utf-8'));
       const replay = JSON.parse(fs.readFileSync(replayPath, 'utf-8'));
+      const liveReplay = JSON.parse(fs.readFileSync(liveReplayPath, 'utf-8'));
 
       const relPaths: string[] = [];
       collectFilesRecursive(synthRoot, synthRoot, relPaths);
@@ -92,6 +98,7 @@ function ablationDatasetPlugin(): Plugin {
         goldLabels,
         promptTemplate,
         replay,
+        liveReplay,
         repoFiles,
       };
 

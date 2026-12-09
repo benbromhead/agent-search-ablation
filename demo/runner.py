@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -232,6 +233,7 @@ def run_ablation(
         # Fail fast before any network call if requested tasks exceed --max-calls.
         live_client.check_budget(len(tasks))
 
+    live_run_nonce = uuid.uuid4().hex[:12] if mode == "live" else ""
     rows: list[CaseMetricRow] = []
     candidate_edits = replay.get("candidate_edits", {})
     native_timeouts = set(replay.get("native_timeout_cases", []))
@@ -447,7 +449,7 @@ def run_ablation(
                 extract_resp = live_client.extract(
                     question=task.question,
                     sources=selector_sources,
-                    idempotency_key=f"ablation-{bundle['repo_meta']['commit']}-{task.case_id}",
+                    idempotency_key=f"ablation-{bundle['repo_meta']['commit']}-{task.case_id}-{live_run_nonce}",
                 )
             except LiveAPIError as exc:
                 # Keep status="error" strictly separate from status="abstained"!
@@ -488,7 +490,52 @@ def run_ablation(
                 )
                 continue
 
-            sel_receipts = _validate_spans(extract_resp.spans, sources)
+            if extract_resp.status == "error":
+                total_ms = round((time.perf_counter() - t1) * 1000.0, 2)
+                local_only_ms = round(max(0.0, total_ms - extract_resp.network_roundtrip_ms), 2)
+                rows.append(
+                    CaseMetricRow(
+                        case_id=task.case_id,
+                        task_kind=task.kind,
+                        arm=ARM_SELECTOR,
+                        mode=mode,
+                        condition="live_selector_with_local_clone_eval",
+                        model=extract_resp.model or live_client.model,
+                        version=RUNNER_VERSION,
+                        status="error",
+                        outcome="error",
+                        valid_span=None,
+                        right_evidence=False,
+                        abstained=False,
+                        task_passed=False,
+                        timed_out=False,
+                        end_to_end_ms=total_ms,
+                        local_exec_ms=local_only_ms,
+                        network_roundtrip_ms=round(extract_resp.network_roundtrip_ms, 2),
+                        provider_latency_ms=extract_resp.provider_latency_ms,
+                        tool_calls=sel_tool_calls,
+                        files_read=[f.path for f in selector_sources],
+                        files_read_chars=sel_native_out.files_read_chars,
+                        selector_input_chars=selector_in_chars,
+                        input_uncached_tokens=None,
+                        input_cached_tokens=None,
+                        output_tokens=None,
+                        selector_tokens=extract_resp.input_tokens,
+                        measured_cost=extract_resp.measured_cost_usd,
+                        receipts=[],
+                        clone_test_result=None,
+                        error_detail=extract_resp.diagnostics_note or f"api_status={extract_resp.api_status}",
+                        request_id=extract_resp.request_id,
+                    )
+                )
+                continue
+
+            if extract_resp.status == "abstained":
+                sel_receipts = []
+            elif extract_resp.validated_spans:
+                sel_receipts = list(extract_resp.validated_spans)
+            else:
+                sel_receipts = _validate_spans(extract_resp.spans, sources)
             valid_span, right_evidence, abstained = evaluate_evidence(sel_receipts, gold)
 
             clone_res = None
@@ -543,6 +590,7 @@ def run_ablation(
                     receipts=[r.to_dict() for r in sel_receipts],
                     clone_test_result=clone_res.to_dict() if clone_res else None,
                     request_id=extract_resp.request_id,
+                    evidence_spans=[r.to_dict() for r in extract_resp.validated_evidence_spans],
                 )
             )
 

@@ -212,6 +212,7 @@ def test_live_mode_mocked_success_and_error_distinct_from_abstention(
     assert report["live_api_run"] is True
     assert report["synthetic_fixture_replay"] is False
     assert len(seen_requests) == 2
+    assert all(req["return_evidence"] is True for req in seen_requests)
 
     by_key = {(r["case_id"], r["arm"]): r for r in report["rows"]}
     ok_row = by_key[("task_03_unicode_sla_budget", ARM_SELECTOR)]
@@ -230,3 +231,193 @@ def test_live_mode_mocked_success_and_error_distinct_from_abstention(
     assert err_row["task_passed"] is False
     assert secret not in (err_row["error_detail"] or "")
     assert "[REDACTED]" in (err_row["error_detail"] or "")
+
+
+def test_live_client_return_evidence_empty_with_trailing_span_and_error_statuses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    secret = "lan_live_unit_test_secret"
+    fixtures_dir = resolve_fixtures_dir()
+    from demo.receipt import load_pinned_repo
+
+    sources, _ = load_pinned_repo(
+        fixtures_dir / "synthetic_repo", "beacon-config-service", "811bac808d00"
+    )
+    runbook = sources["docs/runbook.md"]
+
+    class _FakeResp:
+        def __init__(self, payload: dict[str, Any]) -> None:
+            self._data = json.dumps(payload).encode("utf-8")
+
+        def read(self) -> bytes:
+            return self._data
+
+        def __enter__(self) -> _FakeResp:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            return None
+
+    # 1. return_evidence=True validates both spans and evidence, dropping invalid evidence
+    full_line = (
+        "- EU-Central (`eu-fra-1`, Café edge PoP): p99 dispatch latency must stay below "
+        "`850 μs` — breaches trigger an automatic `€450` monthly SLA credit cap per tenant."
+    )
+    ev_start = runbook.text.index(full_line)
+    ev_end = ev_start + len(full_line)
+    ans_start = runbook.text.index("850 μs")
+    ans_end = ans_start + len("850 μs")
+
+    responses: list[dict[str, Any]] = [
+        {
+            "request_id": "req_ev_ok",
+            "model": "osp-gen1",
+            "lane": "short",
+            "status": "answered",
+            "spans": [
+                {
+                    "source_id": "docs/runbook.md",
+                    "start": ans_start,
+                    "end": ans_end,
+                    "text": "850 μs",
+                    "score": 0.94,
+                }
+            ],
+            "evidence": [
+                {
+                    "source_id": "docs/runbook.md",
+                    "start": ev_start,
+                    "end": ev_end,
+                    "text": full_line,
+                },
+                {
+                    "source_id": "docs/runbook.md",
+                    "start": 0,
+                    "end": 5,
+                    "text": "WRONG",
+                },
+            ],
+            "diagnostics": {"latency_ms": 39.0},
+            "billing": {"input_tokens": 199, "amount_nano_usd": 5970, "status": "settled"},
+        },
+        {
+            "request_id": "req_empty_trailing",
+            "model": "osp-gen1",
+            "lane": "short",
+            "status": "empty",
+            "spans": [
+                {
+                    "source_id": "docs/runbook.md",
+                    "start": ans_start,
+                    "end": ans_end,
+                    "text": "850 μs",
+                    "score": 0.05,
+                }
+            ],
+            "diagnostics": {"latency_ms": 28.0},
+            "billing": {"input_tokens": 191, "amount_nano_usd": 5730, "status": "settled"},
+        },
+        {
+            "request_id": "req_insuff_trailing",
+            "model": "osp-gen1",
+            "lane": "short",
+            "status": "insufficient",
+            "spans": [
+                {
+                    "source_id": "docs/runbook.md",
+                    "start": ans_start,
+                    "end": ans_end,
+                    "text": "850 μs",
+                    "score": 0.11,
+                }
+            ],
+            "diagnostics": {"latency_ms": 27.0},
+            "billing": {"input_tokens": 191, "amount_nano_usd": 5730, "status": "settled"},
+        },
+        {
+            "request_id": "req_status_error",
+            "model": "osp-gen1",
+            "lane": "short",
+            "status": "error",
+            "spans": [],
+            "diagnostics": {"latency_ms": 15.0},
+            "billing": {"input_tokens": 100, "amount_nano_usd": 3000, "status": "settled"},
+        },
+        {
+            "request_id": "req_answered_zero",
+            "model": "osp-gen1",
+            "lane": "short",
+            "status": "answered",
+            "spans": [],
+            "diagnostics": {"latency_ms": 18.0},
+            "billing": {"input_tokens": 120, "amount_nano_usd": 3600, "status": "settled"},
+        },
+    ]
+    call_idx = {"i": 0}
+
+    def _fake_urlopen(req: urllib.request.Request, timeout: float = 30.0) -> Any:
+        body = json.loads(req.data.decode("utf-8"))  # type: ignore[union-attr]
+        assert body["return_evidence"] is True
+        payload = responses[call_idx["i"]]
+        call_idx["i"] += 1
+        return _FakeResp(payload)
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+
+    client = LaniusExtractClient(api_key=secret, max_calls=10)
+    r_ok = client.extract("SLA?", [runbook])
+    assert r_ok.status == "answered"
+    assert len(r_ok.validated_spans) == 1
+    assert r_ok.validated_spans[0].valid_span is True
+    assert len(r_ok.validated_evidence_spans) == 1
+    assert r_ok.validated_evidence_spans[0].quoted_text == full_line
+    assert r_ok.diagnostics_note is not None and "dropped 1 invalid evidence span" in r_ok.diagnostics_note
+
+    r_empty = client.extract("SAML?", [runbook])
+    assert r_empty.status == "abstained"
+    assert r_empty.api_status == "empty"
+    assert r_empty.spans == []
+    assert r_empty.validated_spans == []
+    assert r_empty.diagnostics_note is not None and "ignored 1 low-confidence span" in r_empty.diagnostics_note
+
+    r_insuff = client.extract("SAML?", [runbook])
+    assert r_insuff.status == "abstained"
+    assert r_insuff.api_status == "insufficient"
+    assert r_insuff.spans == []
+
+    r_err = client.extract("SAML?", [runbook])
+    assert r_err.status == "error"
+    assert r_err.diagnostics_note == "unexpected_api_status:error"
+
+    r_zero = client.extract("SAML?", [runbook])
+    assert r_zero.status == "error"
+    assert r_zero.diagnostics_note == "missing_spans_for_status:answered"
+
+    # End-to-end runner check: empty-with-trailing-span abstains cleanly on task_06,
+    # while answered-with-0-spans records status="error" (not abstained).
+    call_idx["i"] = 1
+    report = run_ablation(
+        mode="live",
+        case_filter=["task_06_unconfigured_saml_issuer"],
+        max_calls=1,
+        api_key=secret,
+    )
+    row_abst = next(r for r in report["rows"] if r["arm"] == ARM_SELECTOR)
+    assert row_abst["status"] == "abstained"
+    assert row_abst["outcome"] == "correct_abstention"
+    assert row_abst["abstained"] is True
+    assert row_abst["task_passed"] is True
+
+    call_idx["i"] = 4
+    report_err = run_ablation(
+        mode="live",
+        case_filter=["task_06_unconfigured_saml_issuer"],
+        max_calls=1,
+        api_key=secret,
+    )
+    row_err = next(r for r in report_err["rows"] if r["arm"] == ARM_SELECTOR)
+    assert row_err["status"] == "error"
+    assert row_err["outcome"] == "error"
+    assert row_err["abstained"] is False
+    assert row_err["task_passed"] is False
+    assert row_err["selector_tokens"] == 120

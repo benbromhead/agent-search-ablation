@@ -122,6 +122,7 @@ class CaseMetricRow:
     clone_test_result: dict[str, Any] | None = None
     error_detail: str | None = None
     request_id: str | None = None
+    evidence_spans: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

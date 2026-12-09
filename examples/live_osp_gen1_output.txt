@@ -1,0 +1,42 @@
+=== agent-search-ablation :: search-ablation [LIVE LANIUS API RUN] ===
+Status      : Live Lanius API run (model=osp-gen1); downstream coding-LLM tokens remain null.
+Condition   : controlled_single_variable_ablation (runner=agent-search-ablation-ref-0.1.0, N=8)
+Pinned repo : beacon-config-service @ 811bac808d00 (files=12, line_endings=LF)
+Prompt hash : sha256=cd40d6ca8a08f684... | Cache: provider_default_uncached
+Budgets     : max_tool_calls=12, timeout_ms=5000, max_files_read=6
+
+Arm Summary (chars are NOT tokens; null = unmeasured in offline replay; p95 omitted for N=8):
+Arm                          Pass   Edits  Recall  Cov    Abst   WrongV  Fail  TOut  Err  Calls  ReadCh  SelCh   MeasTok  CostUSD
+----------------------------------------------------------------------------------------------------------------------------------
+native_search                3/8    2/6    0.857   1.000  0.000  2       3     0     0    35     8587    -       null     null
+native_search_plus_selector  5/8    3/6    0.857   1.000  1.000  1       2     0     0    43     8587    8587    2591     $0.000078
+
+Per-Task Paired Comparison (evidence retrieval vs task completion):
+Case ID                            Native Outcome             Pass  Calls  | Native+Sel Outcome         Pass  Calls 
+----------------------------------------------------------------------------------------------------------------------
+task_01_unique_health_port         correct_evidence           yes   4      | correct_evidence           yes   5     
+task_02_active_retry_cap           wrong_evidence_valid_span  no    9      | wrong_evidence_valid_span  no    10    
+task_03_unicode_sla_budget         correct_evidence           yes   2      | correct_evidence           yes   3     
+task_04_rate_limit_burst           correct_evidence           yes   6      | correct_evidence           yes   7     
+task_05_feature_flag_precedence    failed_run                 no    4      | correct_evidence           yes   5     
+task_06_unconfigured_saml_issuer   wrong_evidence_valid_span  no    2      | correct_abstention         yes   3     
+task_07_cross_module_audit_trace   failed_run                 no    4      | failed_run                 no    5     
+task_08_webhook_hmac_rotation      failed_run                 no    4      | failed_run                 no    5     
+
+Sample Verified Receipt (Unicode code-point offsets — exact slice verified):
+  case=task_03_unicode_sla_budget arm=native_search_plus_selector valid_span=True right_evidence=True task_passed=True
+  path=docs/runbook.md commit=811bac808d00 sha256=0b7802ded87a13f8...
+  code_points=[157, 163) lines=L5-L5
+  quote='850 μs'
+
+Sample Failure Receipt (Cheaper baseline wins; valid slice != right evidence):
+  case=task_04_rate_limit_burst arm=native_search_plus_selector valid_span=True right_evidence=True task_passed=True
+  path=src/beacon/rate_limit.py commit=811bac808d00 code_points=[92, 119) lines=L5-L5
+  quote='ENTERPRISE_BURST_MULTIPLIER'
+  clone_test=baseline + test_task_04_enterprise_burst_multiplier passed in disposable clone
+
+Sample Retrieval-vs-Completion Split (Right evidence, failed unit test in disposable clone):
+  case=task_08_webhook_hmac_rotation arm=native_search_plus_selector valid_span=True right_evidence=True outcome=failed_run task_passed=False
+  clone_test=test_task_08_dual_key_hmac_edge_case failed: AssertionError: empty secondary_secret must not validate
+
+Wrote JSON trace report to: examples/live_osp_gen1_report.json

@@ -1,4 +1,5 @@
 export type ArmName = 'native_search' | 'native_search_plus_selector';
+export type DatasetMode = 'live' | 'fixture';
 
 export interface RepoFileRecord {
   path: string;
@@ -107,8 +108,8 @@ export interface TraceReceipt {
 export interface CloneTestResult {
   executed: boolean;
   passed: boolean;
-  edited_path: string;
-  baseline_tests_passed: boolean;
+  edited_path: string | null;
+  baseline_tests_passed: boolean | null;
   acceptance_test_passed: boolean;
   summary: string;
   exec_ms: number;
@@ -183,5 +184,6 @@ export interface AblationDataset {
   goldLabels: GoldLabelsFile;
   promptTemplate: string;
   replay: ReplayPayload;
+  liveReplay: ReplayPayload;
   repoFiles: RepoFileRecord[];
 }

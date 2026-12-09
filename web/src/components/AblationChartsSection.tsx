@@ -37,6 +37,11 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
     (s) => s.arm === 'native_search_plus_selector',
   ) as ArmSummary;
 
+  const isLive = replay.live_api_run;
+  const nativeRecallHits = Math.round(nativeSummary.evidence_recall * 7);
+  const selRecallHits = Math.round(selSummary.evidence_recall * 7);
+  const recallPctStr = (selSummary.evidence_recall * 100).toFixed(1);
+
   const splitMetricData = [
     {
       metric: 'Tasks Passed (8)',
@@ -58,15 +63,15 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
       metric: 'Evid. Recall (7)',
       native_search: Math.round(nativeSummary.evidence_recall * 100),
       native_search_plus_selector: Math.round(selSummary.evidence_recall * 100),
-      nativeLabel: '5/7',
-      selLabel: '5/7',
+      nativeLabel: `${nativeRecallHits}/7`,
+      selLabel: `${selRecallHits}/7`,
     },
     {
       metric: 'Abstention (1)',
       native_search: Math.round(nativeSummary.abstention_accuracy * 100),
       native_search_plus_selector: Math.round(selSummary.abstention_accuracy * 100),
-      nativeLabel: '0/1',
-      selLabel: '1/1',
+      nativeLabel: `${Math.round(nativeSummary.abstention_accuracy)}/1`,
+      selLabel: `${Math.round(selSummary.abstention_accuracy)}/1`,
     },
   ];
 
@@ -101,7 +106,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                 </h2>
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
-                Recall is tied at 5/7 (71.4%); timeouts &amp; failed clone edits stay in the denominator
+                Recall is tied at {selRecallHits}/7 ({recallPctStr}%); timeouts &amp; failed clone edits stay in the denominator
               </p>
             </div>
             <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-semibold text-slate-700">
@@ -197,7 +202,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                 Failed Runs ({nativeSummary.failed_runs} vs {selSummary.failed_runs})
               </div>
               <div className="mt-0.5 text-[10px] text-rose-800">
-                T08: right evidence, failed test
+                {isLive ? 'T07 & T08: right evid, failed edit' : 'T08: right evidence, failed test'}
               </div>
             </button>
             <button
@@ -210,12 +215,14 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                 Timeouts ({nativeSummary.timeouts} vs {selSummary.timeouts})
               </div>
               <div className="mt-0.5 text-[10px] text-slate-600">
-                T07 kept in N=8 denominator
+                {isLive ? '0 timeouts across N=8 live tasks' : 'T07 kept in N=8 denominator'}
               </div>
             </button>
             <button
               type="button"
-              onClick={() => onSelectTask('task_04_rate_limit_burst')}
+              onClick={() =>
+                onSelectTask(isLive ? 'task_02_active_retry_cap' : 'task_04_rate_limit_burst')
+              }
               className="rounded-lg bg-amber-50/80 px-2.5 py-1.5 text-left text-amber-950 transition hover:bg-amber-100/80"
             >
               <div className="flex items-center gap-1 font-semibold">
@@ -224,7 +231,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                 {selSummary.valid_span_wrong_evidence})
               </div>
               <div className="mt-0.5 text-[10px] text-amber-800">
-                T04: selector hits legacy decoy
+                {isLive ? 'T02: legacy_v1.toml decoy hit' : 'T04: selector hits legacy decoy'}
               </div>
             </button>
           </div>
@@ -242,7 +249,9 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
                 {rightChartMode === 'calls'
-                  ? '35 vs 43 total tool calls — native wins outright on T04 and saves calls on T01 & T03'
+                  ? isLive
+                    ? `${nativeSummary.total_tool_calls} vs ${selSummary.total_tool_calls} total tool calls — native saves 1 call on T01, T03 & T04; selector wins T05 & T06`
+                    : '35 vs 43 total tool calls — native wins outright on T04 and saves calls on T01 & T03'
                   : '8,587 code-point chars read on both arms (+8,587 selector input chars; chars != tokens)'}
               </p>
             </div>
@@ -408,33 +417,80 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
             <div className="text-emerald-900">
-              <strong>Native wins outright on</strong>{' '}
-              <button
-                type="button"
-                onClick={() => onSelectTask('task_04_rate_limit_burst')}
-                className="font-mono font-bold underline decoration-emerald-400 underline-offset-2 hover:text-emerald-950"
-              >
-                T04*
-              </button>{' '}
-              (6 vs 7 calls, PASS vs legacy decoy) &amp; fewer calls on{' '}
-              <button
-                type="button"
-                onClick={() => onSelectTask('task_01_unique_health_port')}
-                className="font-mono font-semibold underline decoration-slate-300 underline-offset-2"
-              >
-                T01
-              </button>
-              ,{' '}
-              <button
-                type="button"
-                onClick={() => onSelectTask('task_03_unicode_sla_budget')}
-                className="font-mono font-semibold underline decoration-slate-300 underline-offset-2"
-              >
-                T03
-              </button>
+              {isLive ? (
+                <>
+                  <strong>Native uses fewer calls on</strong>{' '}
+                  <button
+                    type="button"
+                    onClick={() => onSelectTask('task_01_unique_health_port')}
+                    className="font-mono font-semibold underline decoration-emerald-400 underline-offset-2"
+                  >
+                    T01
+                  </button>
+                  ,{' '}
+                  <button
+                    type="button"
+                    onClick={() => onSelectTask('task_03_unicode_sla_budget')}
+                    className="font-mono font-semibold underline decoration-emerald-400 underline-offset-2"
+                  >
+                    T03
+                  </button>
+                  ,{' '}
+                  <button
+                    type="button"
+                    onClick={() => onSelectTask('task_04_rate_limit_burst')}
+                    className="font-mono font-semibold underline decoration-emerald-400 underline-offset-2"
+                  >
+                    T04
+                  </button>{' '}
+                  · selector wins{' '}
+                  <button
+                    type="button"
+                    onClick={() => onSelectTask('task_05_feature_flag_precedence')}
+                    className="font-mono font-bold underline decoration-indigo-400 underline-offset-2"
+                  >
+                    T05
+                  </button>{' '}
+                  &amp;{' '}
+                  <button
+                    type="button"
+                    onClick={() => onSelectTask('task_06_unconfigured_saml_issuer')}
+                    className="font-mono font-bold underline decoration-indigo-400 underline-offset-2"
+                  >
+                    T06
+                  </button>
+                </>
+              ) : (
+                <>
+                  <strong>Native wins outright on</strong>{' '}
+                  <button
+                    type="button"
+                    onClick={() => onSelectTask('task_04_rate_limit_burst')}
+                    className="font-mono font-bold underline decoration-emerald-400 underline-offset-2 hover:text-emerald-950"
+                  >
+                    T04*
+                  </button>{' '}
+                  (6 vs 7 calls, PASS vs legacy decoy) &amp; fewer calls on{' '}
+                  <button
+                    type="button"
+                    onClick={() => onSelectTask('task_01_unique_health_port')}
+                    className="font-mono font-semibold underline decoration-slate-300 underline-offset-2"
+                  >
+                    T01
+                  </button>
+                  ,{' '}
+                  <button
+                    type="button"
+                    onClick={() => onSelectTask('task_03_unicode_sla_budget')}
+                    className="font-mono font-semibold underline decoration-slate-300 underline-offset-2"
+                  >
+                    T03
+                  </button>
+                </>
+              )}
             </div>
             <span className="font-mono text-[10px] text-slate-400">
-              †T07 timeout · ‡T08 split
+              {isLive ? 'T02 decoy · T07/T08 split' : '†T07 timeout · ‡T08 split'}
             </span>
           </div>
         </div>
@@ -458,15 +514,37 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-600">
-          <span>
-            measured_tokens: <strong className="text-slate-900">N/A (null)</strong>
-          </span>
-          <span>
-            measured_cost_usd: <strong className="text-slate-900">N/A (null)</strong>
-          </span>
-          <span className="rounded bg-amber-50 px-1.5 py-0.5 font-sans font-semibold text-amber-800 ring-1 ring-amber-200">
-            live_api_run: false
-          </span>
+          {isLive && selSummary.total_measured_tokens != null ? (
+            <>
+              <span>
+                measured_tokens:{' '}
+                <strong className="text-emerald-800">
+                  {selSummary.total_measured_tokens.toLocaleString()}
+                </strong>
+              </span>
+              <span>
+                measured_cost_usd:{' '}
+                <strong className="text-emerald-800">
+                  ${(selSummary.total_measured_cost_usd ?? 0).toFixed(6)}
+                </strong>
+              </span>
+              <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-sans font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                live_api_run: true (osp-gen1)
+              </span>
+            </>
+          ) : (
+            <>
+              <span>
+                measured_tokens: <strong className="text-slate-900">N/A (null)</strong>
+              </span>
+              <span>
+                measured_cost_usd: <strong className="text-slate-900">N/A (null)</strong>
+              </span>
+              <span className="rounded bg-amber-50 px-1.5 py-0.5 font-sans font-semibold text-amber-800 ring-1 ring-amber-200">
+                live_api_run: false
+              </span>
+            </>
+          )}
         </div>
       </div>
     </section>

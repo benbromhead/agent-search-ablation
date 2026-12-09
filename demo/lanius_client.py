@@ -14,10 +14,11 @@ import re
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
-from .models import SourceFile
+from .models import EvidenceReceipt, SourceFile
+from .receipt import build_verified_receipt
 
 DEFAULT_API_BASE = "https://api.lanius.ai"
 DEFAULT_MODEL = "osp-gen1"
@@ -55,6 +56,11 @@ class ExtractResponse:
     input_tokens: int | None
     measured_cost_usd: float | None
     billing_status: str | None
+    api_status: str | None = None
+    evidence_spans: list[dict[str, Any]] = field(default_factory=list)
+    validated_spans: list[EvidenceReceipt] = field(default_factory=list)
+    validated_evidence_spans: list[EvidenceReceipt] = field(default_factory=list)
+    diagnostics_note: str | None = None
 
 
 def redact_secret(text: str, secret: str) -> str:
@@ -184,24 +190,166 @@ class LaniusExtractClient:
         else:
             provider_latency = float(provider_latency)
 
-        spans = parsed.get("spans") or []
-        if not spans and parsed.get("evidence"):
-            spans = parsed["evidence"]
+        api_status = str(parsed.get("status", "empty"))
+        raw_spans_field = parsed.get("spans")
+        raw_spans = (
+            [sp for sp in raw_spans_field if isinstance(sp, dict)]
+            if isinstance(raw_spans_field, list)
+            else []
+        )
+        raw_evidence_field = parsed.get("evidence")
+        raw_evidence = (
+            [sp for sp in raw_evidence_field if isinstance(sp, dict)]
+            if isinstance(raw_evidence_field, list)
+            else []
+        )
+
+        if api_status in ("empty", "insufficient"):
+            diag_note = (
+                f"api_status={api_status}; ignored {len(raw_spans)} low-confidence span(s)"
+                if raw_spans
+                else f"api_status={api_status}"
+            )
+            return ExtractResponse(
+                request_id=parsed.get("request_id"),
+                model=parsed.get("model", self.model),
+                lane=parsed.get("lane"),
+                status="abstained",
+                uncertain=bool(parsed.get("uncertain", False)),
+                confidence=parsed.get("confidence"),
+                spans=[],
+                provider_latency_ms=provider_latency,
+                network_roundtrip_ms=elapsed_ms,
+                input_tokens=input_tokens,
+                measured_cost_usd=measured_cost_usd,
+                billing_status=billing.get("status"),
+                api_status=api_status,
+                evidence_spans=[],
+                validated_spans=[],
+                validated_evidence_spans=[],
+                diagnostics_note=diag_note,
+            )
+
+        if api_status not in ("answered", "partial"):
+            return ExtractResponse(
+                request_id=parsed.get("request_id"),
+                model=parsed.get("model", self.model),
+                lane=parsed.get("lane"),
+                status="error",
+                uncertain=bool(parsed.get("uncertain", False)),
+                confidence=parsed.get("confidence"),
+                spans=[],
+                provider_latency_ms=provider_latency,
+                network_roundtrip_ms=elapsed_ms,
+                input_tokens=input_tokens,
+                measured_cost_usd=measured_cost_usd,
+                billing_status=billing.get("status"),
+                api_status=api_status,
+                evidence_spans=[],
+                validated_spans=[],
+                validated_evidence_spans=[],
+                diagnostics_note=f"unexpected_api_status:{api_status}",
+            )
+
+        if not raw_spans:
+            return ExtractResponse(
+                request_id=parsed.get("request_id"),
+                model=parsed.get("model", self.model),
+                lane=parsed.get("lane"),
+                status="error",
+                uncertain=bool(parsed.get("uncertain", False)),
+                confidence=parsed.get("confidence"),
+                spans=[],
+                provider_latency_ms=provider_latency,
+                network_roundtrip_ms=elapsed_ms,
+                input_tokens=input_tokens,
+                measured_cost_usd=measured_cost_usd,
+                billing_status=billing.get("status"),
+                api_status=api_status,
+                evidence_spans=[],
+                validated_spans=[],
+                validated_evidence_spans=[],
+                diagnostics_note=f"missing_spans_for_status:{api_status}",
+            )
+
+        sources_by_id = {src.source_id: src for src in sources}
+        validated_spans = _validate_span_dicts(raw_spans, sources_by_id)
+        validated_evidence_all = _validate_span_dicts(raw_evidence, sources_by_id)
+        validated_evidence: list[EvidenceReceipt] = []
+        valid_evidence_dicts: list[dict[str, Any]] = []
+        dropped_evidence = 0
+        for ev_dict, ev_rec in zip(raw_evidence, validated_evidence_all):
+            if ev_rec.valid_span:
+                validated_evidence.append(ev_rec)
+                valid_evidence_dicts.append(ev_dict)
+            else:
+                dropped_evidence += 1
+
+        diag_parts: list[str] = []
+        if api_status != "answered":
+            diag_parts.append(f"api_status={api_status}")
+        if dropped_evidence:
+            diag_parts.append(f"dropped {dropped_evidence} invalid evidence span(s)")
 
         return ExtractResponse(
             request_id=parsed.get("request_id"),
             model=parsed.get("model", self.model),
             lane=parsed.get("lane"),
-            status=str(parsed.get("status", "empty")),
+            status="answered",
             uncertain=bool(parsed.get("uncertain", False)),
             confidence=parsed.get("confidence"),
-            spans=list(spans),
+            spans=list(raw_spans),
             provider_latency_ms=provider_latency,
             network_roundtrip_ms=elapsed_ms,
             input_tokens=input_tokens,
             measured_cost_usd=measured_cost_usd,
             billing_status=billing.get("status"),
+            api_status=api_status,
+            evidence_spans=valid_evidence_dicts,
+            validated_spans=validated_spans,
+            validated_evidence_spans=validated_evidence,
+            diagnostics_note="; ".join(diag_parts) if diag_parts else None,
         )
+
+
+def _validate_span_dicts(
+    raw_spans: list[dict[str, Any]],
+    sources_by_id: dict[str, SourceFile],
+) -> list[EvidenceReceipt]:
+    receipts: list[EvidenceReceipt] = []
+    for sp in raw_spans:
+        sid = str(sp.get("source_id", ""))
+        src = sources_by_id.get(sid)
+        if src is None:
+            receipts.append(
+                EvidenceReceipt(
+                    source_id=sid,
+                    repo_id="unknown",
+                    commit="unknown",
+                    path=sid,
+                    submitted_text_sha256="",
+                    start=int(sp.get("start", -1)) if isinstance(sp.get("start"), int) else -1,
+                    end=int(sp.get("end", -1)) if isinstance(sp.get("end"), int) else -1,
+                    start_line=None,
+                    end_line=None,
+                    quoted_text=str(sp.get("text", "")),
+                    status="invalid_span",
+                    valid_span=False,
+                    validation_error=f"unknown source_id: {sid!r}",
+                    score=sp.get("score"),
+                )
+            )
+            continue
+        receipts.append(
+            build_verified_receipt(
+                source=src,
+                start=sp.get("start"),
+                end=sp.get("end"),
+                quoted_text=str(sp.get("text", "")),
+                score=sp.get("score"),
+            )
+        )
+    return receipts
 
 
 def _safe_error_detail(exc: urllib.error.HTTPError) -> str:

@@ -461,7 +461,13 @@ export function TaskTraceExplorer({
                     </div>
                     <div>
                       <div className="font-sans text-[10px] text-slate-400">live tok/cost</div>
-                      <div className="font-semibold text-slate-500">N/A (null)</div>
+                      {row.selector_tokens != null ? (
+                        <div className="font-semibold text-emerald-700">
+                          {row.selector_tokens} tok · ${(row.measured_cost ?? 0).toFixed(6)}
+                        </div>
+                      ) : (
+                        <div className="font-semibold text-slate-500">N/A (null)</div>
+                      )}
                     </div>
                   </div>
 

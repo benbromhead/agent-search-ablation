@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ABLATION_DATASET } from 'virtual:ablation-dataset';
 import {
   AlertCircle,
@@ -8,21 +8,41 @@ import {
   Scale,
   Terminal,
 } from 'lucide-react';
+import type { DatasetMode } from './types/dataset';
 import { AblationChartsSection } from './components/AblationChartsSection';
 import { LexicalSearchPlayground } from './components/LexicalSearchPlayground';
 import { TaskTraceExplorer } from './components/TaskTraceExplorer';
 
 export function App() {
-  // Default to task_04_rate_limit_burst: spotlights native_search winning outright over selector's legacy decoy
+  const [datasetMode, setDatasetMode] = useState<DatasetMode>('live');
+  const isLive = datasetMode === 'live';
   const [selectedCaseId, setSelectedCaseId] = useState<string>('task_04_rate_limit_burst');
   const [externalFileRequest, setExternalFileRequest] = useState<{
     path: string;
     token: number;
   } | null>(null);
 
-  const { replay, repoFiles } = ABLATION_DATASET;
+  const { repoFiles } = ABLATION_DATASET;
+  const replay = isLive ? ABLATION_DATASET.liveReplay : ABLATION_DATASET.replay;
+  const activeDataset = useMemo(
+    () => ({ ...ABLATION_DATASET, replay }),
+    [replay],
+  );
+  const liveRunDate = ABLATION_DATASET.liveReplay.run_timestamp_utc.slice(0, 10);
+
   const nativeSummary = replay.arm_summaries.find((s) => s.arm === 'native_search');
   const selSummary = replay.arm_summaries.find((s) => s.arm === 'native_search_plus_selector');
+
+  const recallHits = Math.round((selSummary?.evidence_recall ?? 0) * 7);
+  const recallPct = ((selSummary?.evidence_recall ?? 0) * 100).toFixed(1);
+  const avgProvMs =
+    selSummary?.total_provider_latency_ms != null && selSummary.n_cases > 0
+      ? selSummary.total_provider_latency_ms / selSummary.n_cases
+      : null;
+  const avgNetMs =
+    selSummary?.total_network_roundtrip_ms != null && selSummary.n_cases > 0
+      ? selSummary.total_network_roundtrip_ms / selSummary.n_cases
+      : null;
 
   const scrollToTrace = () => {
     const el = document.getElementById('task-trace-explorer');
@@ -55,13 +75,54 @@ export function App() {
             </div>
           </div>
 
-          <span
-            role="status"
-            className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold tracking-wide text-amber-900 shadow-2xs"
-          >
-            <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
-            SYNTHETIC FIXTURE REPLAY · LIVE NOT RUN
-          </span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              role="group"
+              aria-label="Dataset mode"
+              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5 text-xs font-medium"
+            >
+              <button
+                type="button"
+                onClick={() => setDatasetMode('live')}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  isLive
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Live osp-gen1 ({liveRunDate})
+              </button>
+              <button
+                type="button"
+                onClick={() => setDatasetMode('fixture')}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  !isLive
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Synthetic Fixture
+              </button>
+            </div>
+
+            {isLive ? (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold tracking-wide text-emerald-900 shadow-2xs"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                LIVE RUN · osp-gen1 · {liveRunDate}
+              </span>
+            ) : (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold tracking-wide text-amber-900 shadow-2xs"
+              >
+                <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
+                SYNTHETIC FIXTURE REPLAY · LIVE NOT RUN
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -83,7 +144,8 @@ export function App() {
             </div>
             <p className="mt-1 text-[11px] text-slate-500">
               Disposable-clone edits: {selSummary?.edit_tasks_passed}/6 vs{' '}
-              {nativeSummary?.edit_tasks_passed}/6 · 1/8 timeout kept in denom
+              {nativeSummary?.edit_tasks_passed}/6 · {selSummary?.timeouts}/8 timeouts ·{' '}
+              {Math.round((selSummary?.abstention_accuracy ?? 0) * 100)}% abstain
             </p>
           </div>
 
@@ -93,11 +155,24 @@ export function App() {
               <FlaskConical className="h-4 w-4 text-rose-600" />
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-slate-900">5/7</span>
-              <span className="text-xs font-medium text-slate-600">71.4% tied across arms</span>
+              <span className="font-mono text-2xl font-bold text-slate-900">
+                {recallHits}/7
+              </span>
+              <span className="text-xs font-medium text-slate-600">
+                {recallPct}% tied across arms
+              </span>
             </div>
             <p className="mt-1 text-[11px] text-slate-500">
-              <code>task_08</code> retrieves exact evidence on both arms yet fails unit tests
+              {isLive ? (
+                <>
+                  <code>task_07</code> &amp; <code>task_08</code> retrieve right evidence yet fail
+                  clone edit tests
+                </>
+              ) : (
+                <>
+                  <code>task_08</code> retrieves exact evidence on both arms yet fails unit tests
+                </>
+              )}
             </p>
           </div>
 
@@ -107,29 +182,63 @@ export function App() {
               <Scale className="h-4 w-4 text-emerald-600" />
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-emerald-700">T04</span>
+              <span className="font-mono text-2xl font-bold text-emerald-700">
+                {isLive ? 'T01/03/04' : 'T04'}
+              </span>
               <span className="text-xs font-medium text-slate-600">
-                + fewer calls on T01 &amp; T03
+                {isLive ? 'fewer calls · T02 decoy miss' : '+ fewer calls on T01 & T03'}
               </span>
             </div>
             <p className="mt-1 text-[11px] text-slate-500">
-              Native passes <code>task_04</code> (6 calls) while selector cites deprecated{' '}
-              <code>legacy_rate_limit</code>
+              {isLive ? (
+                <>
+                  Native matches <code>T01</code>/<code>T03</code>/<code>T04</code> with 1 fewer
+                  call; both hit decoy on <code>task_02</code>
+                </>
+              ) : (
+                <>
+                  Native passes <code>task_04</code> (6 calls) while selector cites deprecated{' '}
+                  <code>legacy_rate_limit</code>
+                </>
+              )}
             </p>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs font-medium text-slate-500">
               <span>Live Tokens / Cost USD</span>
-              <AlertCircle className="h-4 w-4 text-slate-400" />
+              {isLive ? (
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-slate-400" />
+              )}
             </div>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-slate-700">N/A</span>
-              <span className="font-mono text-xs text-slate-500">(null · offline replay)</span>
-            </div>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Read chars (<code>8,587</code>) are never equated to billed tokens; no live API ran
-            </p>
+            {isLive && selSummary?.total_measured_tokens != null ? (
+              <>
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-bold text-emerald-700">
+                    {selSummary.total_measured_tokens.toLocaleString()} tok
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-emerald-800">
+                    ${(selSummary.total_measured_cost_usd ?? 0).toFixed(6)}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Avg {avgProvMs?.toFixed(1)}ms prov / {avgNetMs ? (avgNetMs / 1000).toFixed(2) : '—'}s
+                  net · {selSummary.tokens_per_success} tok/pass (coding LLM: null)
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-bold text-slate-700">N/A</span>
+                  <span className="font-mono text-xs text-slate-500">(null · offline replay)</span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Read chars (<code>8,587</code>) are never equated to billed tokens; no live API ran
+                </p>
+              </>
+            )}
           </div>
         </section>
 
@@ -145,7 +254,7 @@ export function App() {
         {/* Section 2: Interactive Per-Task Trace & Pinned Control Manifest Inspector */}
         <div id="task-trace-explorer">
           <TaskTraceExplorer
-            dataset={ABLATION_DATASET}
+            dataset={activeDataset}
             selectedCaseId={selectedCaseId}
             onSelectCase={setSelectedCaseId}
             externalFileRequest={externalFileRequest}
@@ -165,11 +274,12 @@ export function App() {
       <footer className="mt-8 border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2 px-6 py-4 text-xs text-slate-500">
           <div>
-            <strong>agent-search-ablation</strong> · 100% static offline bundle · trace schema{' '}
+            <strong>agent-search-ablation</strong> · 100% static bundle · trace schema{' '}
             <code className="font-mono">v{replay.trace_schema_version}</code> · {replay.live_api_note}
           </div>
           <div className="font-mono text-[11px] text-slate-400">
-            Code: MIT · Synthetic Fixtures: CC0 1.0 · Live API: not run
+            Code: MIT · Synthetic Fixtures: CC0 1.0 ·{' '}
+            {isLive ? `Live API: osp-gen1 (${liveRunDate})` : 'Live API: not run'}
           </div>
         </div>
       </footer>
