@@ -24,8 +24,8 @@ All figures below come directly from the archived live run in [`examples/live_os
 | Found-code recall | **6/7 (85.7%)** on both arms |
 | Input tokens | **2,591** `osp-gen1` lookup input tokens (`518.2` tokens / passed task; downstream coding-LLM tokens remain `null`) |
 | Measured USD cost | **$0.000078** total across 8 calls |
-| Provider compute latency | **91.8 ms** avg (`72.3 ms` median; `53.3–256.6 ms` range; `734.7 ms` total) |
-| End-to-end client latency | **1.15 s** avg per task (`1.10 s` avg network round-trip + local clone tests; `9.24 s` total e2e) |
+| Provider compute latency | **57.8 ms** avg (`44.4 ms` median; `33.2–150.1 ms` range; `462.4 ms` total) |
+| End-to-end client latency | **0.93 s** avg per task (`0.83 s` avg network round-trip + local clone tests; `7.47 s` total e2e) |
 
 | Arm | Tasks Passed | Clone Edits | Found Code | Abstention | Wrong File | Failed Edits | Calls | Lookup Tokens | Measured Cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

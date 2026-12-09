@@ -5,7 +5,7 @@
   "synthetic_fixture_replay": false,
   "live_api_run": true,
   "live_api_note": "Live Lanius API run (model=osp-gen1); downstream coding-LLM tokens remain null.",
-  "run_timestamp_utc": "2026-12-09T10:25:56Z",
+  "run_timestamp_utc": "2026-12-09T20:39:24Z",
   "cache_condition": "provider_default_uncached",
   "repo": {
     "repo_id": "beacon-config-service",
@@ -72,7 +72,7 @@
       "total_measured_tokens": null,
       "tokens_per_success": null,
       "total_measured_cost_usd": null,
-      "total_local_exec_ms": 409.36,
+      "total_local_exec_ms": 761.28,
       "total_network_roundtrip_ms": null,
       "total_provider_latency_ms": null
     },
@@ -97,9 +97,9 @@
       "total_measured_tokens": 2591,
       "tokens_per_success": 518.2,
       "total_measured_cost_usd": 7.773e-05,
-      "total_local_exec_ms": 472.85,
-      "total_network_roundtrip_ms": 8765.37,
-      "total_provider_latency_ms": 734.7
+      "total_local_exec_ms": 816.75,
+      "total_network_roundtrip_ms": 6650.91,
+      "total_provider_latency_ms": 462.4
     }
   ],
   "rows": [
@@ -118,8 +118,8 @@
       "abstained": false,
       "task_passed": true,
       "timed_out": false,
-      "end_to_end_ms": 85.34,
-      "local_exec_ms": 85.34,
+      "end_to_end_ms": 152.58,
+      "local_exec_ms": 152.58,
       "network_roundtrip_ms": null,
       "provider_latency_ms": null,
       "tool_calls": 4,
@@ -158,7 +158,7 @@
         "baseline_tests_passed": true,
         "acceptance_test_passed": true,
         "summary": "baseline + test_task_01_health_port_updated passed in disposable clone",
-        "exec_ms": 83.62
+        "exec_ms": 149.86
       },
       "error_detail": null,
       "request_id": null,
@@ -179,10 +179,10 @@
       "abstained": false,
       "task_passed": true,
       "timed_out": false,
-      "end_to_end_ms": 1218.81,
-      "local_exec_ms": 96.38,
-      "network_roundtrip_ms": 1122.43,
-      "provider_latency_ms": 72.3,
+      "end_to_end_ms": 937.23,
+      "local_exec_ms": 113.61,
+      "network_roundtrip_ms": 823.62,
+      "provider_latency_ms": 46.2,
       "tool_calls": 5,
       "files_read": [
         "src/beacon/settings.py"
@@ -219,10 +219,10 @@
         "baseline_tests_passed": true,
         "acceptance_test_passed": true,
         "summary": "baseline + test_task_01_health_port_updated passed in disposable clone",
-        "exec_ms": 94.45
+        "exec_ms": 111.75
       },
       "error_detail": null,
-      "request_id": "req_15785854477b7228778fd678",
+      "request_id": "req_fcc4af0f622439390621ada5",
       "evidence_spans": [
         {
           "source_id": "src/beacon/settings.py",
@@ -257,8 +257,8 @@
       "abstained": false,
       "task_passed": false,
       "timed_out": false,
-      "end_to_end_ms": 94.88,
-      "local_exec_ms": 94.88,
+      "end_to_end_ms": 241.73,
+      "local_exec_ms": 241.73,
       "network_roundtrip_ms": null,
       "provider_latency_ms": null,
       "tool_calls": 9,
@@ -302,7 +302,7 @@
         "baseline_tests_passed": true,
         "acceptance_test_passed": false,
         "summary": "test_task_02_active_staging_retry_cap failed: AssertionError: expected active staging max_retries == 6, got 4",
-        "exec_ms": 92.67
+        "exec_ms": 115.92
       },
       "error_detail": null,
       "request_id": null,
@@ -323,10 +323,10 @@
       "abstained": false,
       "task_passed": false,
       "timed_out": false,
-      "end_to_end_ms": 1208.77,
-      "local_exec_ms": 99.12,
-      "network_roundtrip_ms": 1109.65,
-      "provider_latency_ms": 74.1,
+      "end_to_end_ms": 997.95,
+      "local_exec_ms": 158.77,
+      "network_roundtrip_ms": 839.18,
+      "provider_latency_ms": 61.9,
       "tool_calls": 10,
       "files_read": [
         "config/legacy_v1.toml",
@@ -368,10 +368,10 @@
         "baseline_tests_passed": true,
         "acceptance_test_passed": false,
         "summary": "test_task_02_active_staging_retry_cap failed: AssertionError: expected active staging max_retries == 6, got 4",
-        "exec_ms": 97.47
+        "exec_ms": 156.45
       },
       "error_detail": null,
-      "request_id": "req_a3c1d6892eaefa1a5b2504fd",
+      "request_id": "req_cda0318afe272ecae7a9df41",
       "evidence_spans": [
         {
           "source_id": "config/staging.toml",
@@ -406,8 +406,8 @@
       "abstained": false,
       "task_passed": true,
       "timed_out": false,
-      "end_to_end_ms": 0.07,
-      "local_exec_ms": 0.07,
+      "end_to_end_ms": 0.06,
+      "local_exec_ms": 0.06,
       "network_roundtrip_ms": null,
       "provider_latency_ms": null,
       "tool_calls": 2,
@@ -459,10 +459,10 @@
       "abstained": false,
       "task_passed": true,
       "timed_out": false,
-      "end_to_end_ms": 1074.57,
-      "local_exec_ms": 0.19,
-      "network_roundtrip_ms": 1074.38,
-      "provider_latency_ms": 72.4,
+      "end_to_end_ms": 805.82,
+      "local_exec_ms": 0.2,
+      "network_roundtrip_ms": 805.62,
+      "provider_latency_ms": 44.6,
       "tool_calls": 3,
       "files_read": [
         "docs/runbook.md"
@@ -510,7 +510,7 @@
       ],
       "clone_test_result": null,
       "error_detail": null,
-      "request_id": "req_801054019b26fcfa83727001",
+      "request_id": "req_6ded130c0f05428ef927bf6f",
       "evidence_spans": [
         {
           "source_id": "docs/runbook.md",
@@ -545,8 +545,8 @@
       "abstained": false,
       "task_passed": true,
       "timed_out": false,
-      "end_to_end_ms": 86.42,
-      "local_exec_ms": 86.42,
+      "end_to_end_ms": 108.35,
+      "local_exec_ms": 108.35,
       "network_roundtrip_ms": null,
       "provider_latency_ms": null,
       "tool_calls": 6,
@@ -587,7 +587,7 @@
         "baseline_tests_passed": true,
         "acceptance_test_passed": true,
         "summary": "baseline + test_task_04_enterprise_burst_multiplier passed in disposable clone",
-        "exec_ms": 85.08
+        "exec_ms": 106.82
       },
       "error_detail": null,
       "request_id": null,
@@ -608,10 +608,10 @@
       "abstained": false,
       "task_passed": true,
       "timed_out": false,
-      "end_to_end_ms": 1160.08,
-      "local_exec_ms": 92.42,
-      "network_roundtrip_ms": 1067.66,
-      "provider_latency_ms": 72.2,
+      "end_to_end_ms": 1121.72,
+      "local_exec_ms": 316.2,
+      "network_roundtrip_ms": 805.52,
+      "provider_latency_ms": 44.2,
       "tool_calls": 7,
       "files_read": [
         "src/beacon/rate_limit.py",
@@ -650,10 +650,10 @@
         "baseline_tests_passed": true,
         "acceptance_test_passed": true,
         "summary": "baseline + test_task_04_enterprise_burst_multiplier passed in disposable clone",
-        "exec_ms": 90.89
+        "exec_ms": 314.39
       },
       "error_detail": null,
-      "request_id": "req_10b7986328b81b28de8eb609",
+      "request_id": "req_e45ac1bbd192f391acccda48",
       "evidence_spans": [
         {
           "source_id": "src/beacon/rate_limit.py",
@@ -688,8 +688,8 @@
       "abstained": false,
       "task_passed": false,
       "timed_out": false,
-      "end_to_end_ms": 67.31,
-      "local_exec_ms": 67.31,
+      "end_to_end_ms": 113.51,
+      "local_exec_ms": 113.51,
       "network_roundtrip_ms": null,
       "provider_latency_ms": null,
       "tool_calls": 4,
@@ -728,7 +728,7 @@
         "baseline_tests_passed": false,
         "acceptance_test_passed": false,
         "summary": "baseline unit tests failed after editing src/beacon/flags.py",
-        "exec_ms": 65.92
+        "exec_ms": 111.48
       },
       "error_detail": null,
       "request_id": null,
@@ -749,10 +749,10 @@
       "abstained": false,
       "task_passed": true,
       "timed_out": false,
-      "end_to_end_ms": 1119.12,
-      "local_exec_ms": 87.97,
-      "network_roundtrip_ms": 1031.15,
-      "provider_latency_ms": 53.3,
+      "end_to_end_ms": 892.7,
+      "local_exec_ms": 94.25,
+      "network_roundtrip_ms": 798.45,
+      "provider_latency_ms": 33.2,
       "tool_calls": 5,
       "files_read": [
         "src/beacon/flags.py"
@@ -789,10 +789,10 @@
         "baseline_tests_passed": true,
         "acceptance_test_passed": true,
         "summary": "baseline + test_task_05_env_override_precedence passed in disposable clone",
-        "exec_ms": 86.42
+        "exec_ms": 92.63
       },
       "error_detail": null,
-      "request_id": "req_55b73986333ae02ffc7aa625",
+      "request_id": "req_4285aff2414cc1c0ecdb24bb",
       "evidence_spans": [
         {
           "source_id": "src/beacon/flags.py",
@@ -880,10 +880,10 @@
       "abstained": true,
       "task_passed": true,
       "timed_out": false,
-      "end_to_end_ms": 1251.93,
-      "local_exec_ms": 0.15,
-      "network_roundtrip_ms": 1251.78,
-      "provider_latency_ms": 256.6,
+      "end_to_end_ms": 934.07,
+      "local_exec_ms": 0.14,
+      "network_roundtrip_ms": 933.93,
+      "provider_latency_ms": 150.1,
       "tool_calls": 3,
       "files_read": [
         "docs/runbook.md"
@@ -898,7 +898,7 @@
       "receipts": [],
       "clone_test_result": null,
       "error_detail": null,
-      "request_id": "req_59e98ecac5e2657c6fdb4acd",
+      "request_id": "req_73d34ab04af594640e3107d1",
       "evidence_spans": []
     },
     {
@@ -916,8 +916,8 @@
       "abstained": false,
       "task_passed": false,
       "timed_out": false,
-      "end_to_end_ms": 0.93,
-      "local_exec_ms": 0.93,
+      "end_to_end_ms": 0.96,
+      "local_exec_ms": 0.96,
       "network_roundtrip_ms": null,
       "provider_latency_ms": null,
       "tool_calls": 4,
@@ -957,7 +957,7 @@
         "baseline_tests_passed": null,
         "acceptance_test_passed": false,
         "summary": "no applicable edit produced from retrieved evidence",
-        "exec_ms": 0.0005469773896038532
+        "exec_ms": 0.0005860347300767899
       },
       "error_detail": null,
       "request_id": null,
@@ -978,10 +978,10 @@
       "abstained": false,
       "task_passed": false,
       "timed_out": false,
-      "end_to_end_ms": 1056.36,
-      "local_exec_ms": 0.98,
-      "network_roundtrip_ms": 1055.38,
-      "provider_latency_ms": 70.3,
+      "end_to_end_ms": 801.76,
+      "local_exec_ms": 1.05,
+      "network_roundtrip_ms": 800.71,
+      "provider_latency_ms": 43.2,
       "tool_calls": 5,
       "files_read": [
         "src/beacon/audit.py",
@@ -1035,10 +1035,10 @@
         "baseline_tests_passed": null,
         "acceptance_test_passed": false,
         "summary": "no applicable edit produced from retrieved evidence",
-        "exec_ms": 0.0003569875843822956
+        "exec_ms": 0.0010789954103529453
       },
       "error_detail": null,
-      "request_id": "req_87166a87f75793f29a9435ff",
+      "request_id": "req_8c49a767576bf780d5bf94f5",
       "evidence_spans": [
         {
           "source_id": "src/beacon/audit.py",
@@ -1089,8 +1089,8 @@
       "abstained": false,
       "task_passed": false,
       "timed_out": false,
-      "end_to_end_ms": 74.35,
-      "local_exec_ms": 74.35,
+      "end_to_end_ms": 144.03,
+      "local_exec_ms": 144.03,
       "network_roundtrip_ms": null,
       "provider_latency_ms": null,
       "tool_calls": 4,
@@ -1129,7 +1129,7 @@
         "baseline_tests_passed": true,
         "acceptance_test_passed": false,
         "summary": "test_task_08_dual_key_hmac_edge_case failed: AssertionError: empty secondary_secret must not validate",
-        "exec_ms": 72.16
+        "exec_ms": 142.62
       },
       "error_detail": null,
       "request_id": null,
@@ -1150,10 +1150,10 @@
       "abstained": false,
       "task_passed": false,
       "timed_out": false,
-      "end_to_end_ms": 1148.58,
-      "local_exec_ms": 95.64,
-      "network_roundtrip_ms": 1052.94,
-      "provider_latency_ms": 63.5,
+      "end_to_end_ms": 976.41,
+      "local_exec_ms": 132.53,
+      "network_roundtrip_ms": 843.88,
+      "provider_latency_ms": 39.0,
       "tool_calls": 5,
       "files_read": [
         "src/beacon/audit.py"
@@ -1190,10 +1190,10 @@
         "baseline_tests_passed": true,
         "acceptance_test_passed": false,
         "summary": "test_task_08_dual_key_hmac_edge_case failed: AssertionError: empty secondary_secret must not validate",
-        "exec_ms": 93.54
+        "exec_ms": 130.84
       },
       "error_detail": null,
-      "request_id": "req_c80e9d5db7565d4427fa8b35",
+      "request_id": "req_ae5fb3a95e1e8c2bd24129ee",
       "evidence_spans": [
         {
           "source_id": "src/beacon/audit.py",
