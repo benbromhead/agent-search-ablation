@@ -60,7 +60,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
       selLabel: `${selSummary.edit_tasks_passed}/${selSummary.edit_tasks_total}`,
     },
     {
-      metric: 'Evid. Recall (7)',
+      metric: 'Found Code (7)',
       native_search: Math.round(nativeSummary.evidence_recall * 100),
       native_search_plus_selector: Math.round(selSummary.evidence_recall * 100),
       nativeLabel: `${nativeRecallHits}/7`,
@@ -102,11 +102,11 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 shrink-0 text-indigo-600" />
                 <h2 className="text-sm font-semibold text-slate-900">
-                  Evidence Retrieval vs. Edit Completion Split (N = 8)
+                  Found Code vs. Passing Edits Split (N = 8)
                 </h2>
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
-                Recall is tied at {selRecallHits}/7 ({recallPctStr}%); timeouts &amp; failed clone edits stay in the denominator
+                Finding the right code is tied at {selRecallHits}/7 ({recallPctStr}%); timeouts &amp; failed clone edits stay in the denominator
               </p>
             </div>
             <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-semibold text-slate-700">
@@ -156,7 +156,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                 />
                 <Bar
                   dataKey="native_search"
-                  name="native_search"
+                  name="Plain Search (grep/AST)"
                   fill="#059669"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={34}
@@ -172,7 +172,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                 </Bar>
                 <Bar
                   dataKey="native_search_plus_selector"
-                  name="native_search_plus_selector"
+                  name="Search + osp-gen1 Lookup"
                   fill="#4f46e5"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={34}
@@ -202,7 +202,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                 Failed Runs ({nativeSummary.failed_runs} vs {selSummary.failed_runs})
               </div>
               <div className="mt-0.5 text-[10px] text-rose-800">
-                {isLive ? 'T07 & T08: right evid, failed edit' : 'T08: right evidence, failed test'}
+                {isLive ? 'T07 & T08: found right code, edit failed' : 'T08: found right code, test failed'}
               </div>
             </button>
             <button
@@ -227,11 +227,11 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
             >
               <div className="flex items-center gap-1 font-semibold">
                 <AlertTriangle className="h-3 w-3 text-amber-600" />
-                Wrong Valid ({nativeSummary.valid_span_wrong_evidence} vs{' '}
+                Decoy / Wrong File ({nativeSummary.valid_span_wrong_evidence} vs{' '}
                 {selSummary.valid_span_wrong_evidence})
               </div>
               <div className="mt-0.5 text-[10px] text-amber-800">
-                {isLive ? 'T02: legacy_v1.toml decoy hit' : 'T04: selector hits legacy decoy'}
+                {isLive ? 'T02: legacy_v1.toml decoy hit' : 'T04: lookup hits legacy decoy'}
               </div>
             </button>
           </div>
@@ -244,15 +244,15 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
               <div className="flex items-center gap-2">
                 <Wrench className="h-4 w-4 shrink-0 text-amber-600" />
                 <h2 className="text-sm font-semibold text-slate-900">
-                  Tool Calls &amp; Read Chars (Native Wins &amp; Overhead)
+                  Tool Calls &amp; Read Volume (Plain Search Wins &amp; Overhead)
                 </h2>
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
                 {rightChartMode === 'calls'
                   ? isLive
-                    ? `${nativeSummary.total_tool_calls} vs ${selSummary.total_tool_calls} total tool calls — native saves 1 call on T01, T03 & T04; selector wins T05 & T06`
-                    : '35 vs 43 total tool calls — native wins outright on T04 and saves calls on T01 & T03'
-                  : '8,587 code-point chars read on both arms (+8,587 selector input chars; chars != tokens)'}
+                    ? `${nativeSummary.total_tool_calls} vs ${selSummary.total_tool_calls} total tool calls — plain search saves 1 call on T01, T03 & T04; osp-gen1 wins T05 & T06`
+                    : '35 vs 43 total tool calls — plain search wins outright on T04 and saves calls on T01 & T03'
+                  : '8,587 characters read on both arms (+8,587 lookup input chars; chars != tokens)'}
               </p>
             </div>
             <div className="inline-flex shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
@@ -276,7 +276,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Read / Sel Chars
+                Read / Lookup Chars
               </button>
             </div>
           </div>
@@ -321,7 +321,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   />
                   <Bar
                     dataKey="nativeCalls"
-                    name="native_search (35 total)"
+                    name="Plain Search (35 total)"
                     fill="#059669"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={22}
@@ -337,7 +337,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   </Bar>
                   <Bar
                     dataKey="selectorCalls"
-                    name="native+selector (43 total)"
+                    name="Search + osp-gen1 (43 total)"
                     fill="#d97706"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={22}
@@ -384,7 +384,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                       fontSize: '12px',
                     }}
                     formatter={(value: number, name: string) => [
-                      `${value.toLocaleString()} code-point chars`,
+                      `${value.toLocaleString()} chars`,
                       name,
                     ]}
                   />
@@ -404,7 +404,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   />
                   <Bar
                     dataKey="selectorInputChars"
-                    name="Selector Input Chars (extra)"
+                    name="Lookup Input Chars (extra)"
                     fill="#d97706"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={22}
@@ -419,7 +419,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
             <div className="text-emerald-900">
               {isLive ? (
                 <>
-                  <strong>Native uses fewer calls on</strong>{' '}
+                  <strong>Plain search uses fewer calls on</strong>{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_01_unique_health_port')}
@@ -443,7 +443,7 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
                   >
                     T04
                   </button>{' '}
-                  · selector wins{' '}
+                  · osp-gen1 wins{' '}
                   <button
                     type="button"
                     onClick={() => onSelectTask('task_05_feature_flag_precedence')}
@@ -505,12 +505,12 @@ export function AblationChartsSection({ replay, onSelectTask }: AblationChartsSe
           </span>
           <span className="text-slate-300">|</span>
           <span>
-            <strong>Selector Input Chars:</strong>{' '}
+            <strong>Lookup Input Chars:</strong>{' '}
             <code className="font-mono text-slate-900">8,587</code> (chars ≠ tokens)
           </span>
           <span className="text-slate-300">|</span>
           <span>
-            <strong>Invalid Spans:</strong> <code className="font-mono text-emerald-700">0</code>
+            <strong>Invalid Citations:</strong> <code className="font-mono text-emerald-700">0</code>
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-600">

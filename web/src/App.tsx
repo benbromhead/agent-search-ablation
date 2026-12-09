@@ -70,8 +70,8 @@ export function App() {
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                Controlled single-variable search ablation separating evidence retrieval from
-                disposable-clone edit completion
+                Does adding an <code className="font-mono text-slate-700">osp-gen1</code> lookup step
+                on top of grep/AST search actually help a coding agent ship more passing code edits?
               </p>
             </div>
           </div>
@@ -135,7 +135,7 @@ export function App() {
         <section aria-label="Headline Ablation Metrics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Task Completion (N = 8)</span>
+              <span>Passing Tasks (N = 8)</span>
               <CheckCircle2 className="h-4 w-4 text-indigo-600" />
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -143,11 +143,11 @@ export function App() {
                 {selSummary?.tasks_passed}/{selSummary?.n_cases}
               </span>
               <span className="text-xs font-medium text-slate-600">
-                vs {nativeSummary?.tasks_passed}/{nativeSummary?.n_cases} native_search
+                vs {nativeSummary?.tasks_passed}/{nativeSummary?.n_cases} plain search
               </span>
             </div>
             <p className="mt-1 text-[11px] text-slate-500">
-              Disposable-clone edits: {selSummary?.edit_tasks_passed}/6 vs{' '}
+              Isolated-clone edits: {selSummary?.edit_tasks_passed}/6 vs{' '}
               {nativeSummary?.edit_tasks_passed}/6 · {selSummary?.timeouts}/8 timeouts ·{' '}
               {Math.round((selSummary?.abstention_accuracy ?? 0) * 100)}% abstain
             </p>
@@ -155,7 +155,7 @@ export function App() {
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Evidence Recall vs. Edits</span>
+              <span>Found Code vs. Passing Edits</span>
               <FlaskConical className="h-4 w-4 text-rose-600" />
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -169,12 +169,12 @@ export function App() {
             <p className="mt-1 text-[11px] text-slate-500">
               {isLive ? (
                 <>
-                  <code>task_07</code> &amp; <code>task_08</code> retrieve right evidence yet fail
+                  <code>task_07</code> &amp; <code>task_08</code> find the right code yet still fail
                   clone edit tests
                 </>
               ) : (
                 <>
-                  <code>task_08</code> retrieves exact evidence on both arms yet fails unit tests
+                  <code>task_08</code> finds the right code on both arms yet still fails unit tests
                 </>
               )}
             </p>
@@ -182,7 +182,7 @@ export function App() {
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Where Native Search Wins</span>
+              <span>Where Plain Search Wins</span>
               <Scale className="h-4 w-4 text-emerald-600" />
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -196,12 +196,12 @@ export function App() {
             <p className="mt-1 text-[11px] text-slate-500">
               {isLive ? (
                 <>
-                  Native matches <code>T01</code>/<code>T03</code>/<code>T04</code> with 1 fewer
-                  call; both hit decoy on <code>task_02</code>
+                  Plain grep/AST matches <code>T01</code>/<code>T03</code>/<code>T04</code> with 1
+                  fewer call; both hit decoy on <code>task_02</code>
                 </>
               ) : (
                 <>
-                  Native passes <code>task_04</code> (6 calls) while selector cites deprecated{' '}
+                  Plain search passes <code>task_04</code> (6 calls) while lookup cites deprecated{' '}
                   <code>legacy_rate_limit</code>
                 </>
               )}
@@ -210,7 +210,7 @@ export function App() {
 
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Live Tokens / Cost USD</span>
+              <span>Live Lookup Tokens / Cost</span>
               {isLive ? (
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               ) : (

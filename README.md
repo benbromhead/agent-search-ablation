@@ -1,16 +1,16 @@
 # agent-search-ablation
 
-A single-variable ablation harness comparing native code search (lexical grep, Python AST symbol search, and selective file reads) against native search paired with an evidence selector on a pinned 12-file Python repository (`N = 8` tasks). It measures evidence retrieval separately from actual edit completion verified in disposable clones.
+Does adding an `osp-gen1` code-lookup step on top of standard `grep`/AST search actually help a coding agent ship more **passing code edits**? This controlled ablation harness compares plain native code search against native search + `osp-gen1` lookup across 8 tasks on a pinned 12-file Python repository, grading every code edit by running real unit tests in an isolated clone—and honestly showing when `osp-gen1` helps, when plain search is faster, and when finding the right code still isn't enough to pass tests.
 
 **Live Static Demo:** <https://benbromhead.github.io/agent-search-ablation/> — interactive explorer displaying the archived live `osp-gen1` run (`2026-12-09`) by default, with a one-click toggle to the offline synthetic fixture replay.
 
 ## How `osp-gen1` is used
 
-In this single-variable ablation, both arms share the exact same native code search (`grep`, Python AST symbol search, and file reads), task prompts, budgets, and disposable-clone tests. Only one tool changes:
+Both arms share the exact same native code search (`grep`, Python AST symbol lookup, and file reads), task prompts, tool-call budgets, and isolated-clone unit tests. Only one step changes:
 
-1. **Input (candidate code from native search):** Native search gathers up to 6 candidate files from the pinned repository. The harness sends the task question and those exact candidate file texts to `POST /v1/extract` (`model=osp-gen1`, `return_evidence=true`).
-2. **Extraction (`osp-gen1` selector):** Rather than generating new prose or guessing line numbers, `osp-gen1` returns exact verbatim answer and supporting evidence spans as half-open Unicode code-point offsets (`[start, end)`), or abstains when the requested setting is absent from the codebase.
-3. **Verified result:** Each returned span is checked locally for exact character-slice equality (`text[start:end] == quoted_text`) and file SHA-256 identity before handing off to the edit step, which is then scored separately in a disposable repository clone.
+1. **Input (candidate files from code search):** Native search gathers up to 6 candidate files from the repository. The harness sends the task question and those candidate files to `POST /v1/extract` (`model=osp-gen1`, `return_evidence=true`).
+2. **Lookup (`osp-gen1`):** Rather than summarizing or guessing line numbers, `osp-gen1` pinpoints the exact relevant lines in the candidate files—or explicitly abstains when the requested setting isn't configured anywhere in the repo.
+3. **Verified edit test:** Each cited passage is confirmed verbatim against the actual source file before handing off to the edit step, which is then scored separately by running the test suite in an isolated repository clone.
 
 ## Measured `osp-gen1` performance (2026-12-09)
 
@@ -18,24 +18,25 @@ All figures below come directly from the archived live run in [`examples/live_os
 
 | Metric | Measured Live `osp-gen1` Result |
 | --- | --- |
-| Endpoint & calls | `POST /v1/extract` (`model=osp-gen1`, `effort=auto`, `return_evidence=true`) · **8** selector calls (`43` total arm tool calls vs `35` native) |
+| Endpoint & calls | `POST /v1/extract` (`model=osp-gen1`, `effort=auto`, `return_evidence=true`) · **8** lookup calls (`43` total arm tool calls vs `35` native) |
 | Live task pass rate | **5/8 (62.5%)** vs **3/8 (37.5%)** for `native_search` (`3/6` vs `2/6` clone edits; `1/1` vs `0/1` abstention) |
-| Valid-span rate | **7/7 (100%)** answered tasks verified verbatim (`0` invalid spans) + **1/1** abstention (`task_06_unconfigured_saml_issuer`) |
-| Evidence recall | **6/7 (85.7%)** on both arms |
-| Input tokens | **2,591** selector input tokens (`518.2` tokens / passed task; downstream coding-LLM tokens remain `null`) |
+| Cited-line verification | **7/7 (100%)** answered tasks verified verbatim against source files (`0` invalid citations) + **1/1** abstention (`task_06_unconfigured_saml_issuer`) |
+| Found-code recall | **6/7 (85.7%)** on both arms |
+| Input tokens | **2,591** `osp-gen1` lookup input tokens (`518.2` tokens / passed task; downstream coding-LLM tokens remain `null`) |
 | Measured USD cost | **$0.000078** total across 8 calls |
 | Provider compute latency | **91.8 ms** avg (`72.3 ms` median; `53.3–256.6 ms` range; `734.7 ms` total) |
 | End-to-end client latency | **1.15 s** avg per task (`1.10 s` avg network round-trip + local clone tests; `9.24 s` total e2e) |
 
-| Arm | Tasks Passed | Clone Edits | Evid. Recall | Abstention | Wrong-Valid | Failed Runs | Calls | Selector Tokens | Measured Cost |
+| Arm | Tasks Passed | Clone Edits | Found Code | Abstention | Wrong File | Failed Edits | Calls | Lookup Tokens | Measured Cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `native_search` | 3/8 (37.5%) | 2/6 | 0.857 (6/7) | 0.000 (0/1) | 2 | 3 | 35 | null | null |
 | `native_search_plus_selector` | 5/8 (62.5%) | 3/6 | 0.857 (6/7) | 1.000 (1/1) | 1 | 2 | 43 | 2,591 | $0.000078 |
 
 **Honest misses & findings:**
-- Adding the live `osp-gen1` selector lifted task pass rate from `3/8` to `5/8` (`+2` passes: clean branch isolation on `task_05_feature_flag_precedence` and `1/1` abstention on unconfigured `task_06_unconfigured_saml_issuer`).
-- On `task_02_active_retry_cap`, both arms still cited the legacy decoy (`config/legacy_v1.toml`) and failed the clone test (`wrong_evidence_valid_span`).
-- On `task_07_cross_module_audit_trace` and `task_08_webhook_hmac_rotation`, both arms retrieved right evidence (`0.857` recall) yet failed the disposable-clone edit tests (`failed_run`), illustrating why retrieval recall must be measured separately from edit completion.
+- Adding the live `osp-gen1` lookup step lifted task pass rate from `3/8` to `5/8` (`+2` passes: isolating the right branch on `task_05_feature_flag_precedence` and abstaining cleanly on unconfigured `task_06_unconfigured_saml_issuer`).
+- Plain native search is leaner on straightforward tasks (`task_01`, `task_03`, `task_04`), matching `osp-gen1` with 1 fewer tool call per task.
+- On `task_02_active_retry_cap`, both arms still cited the deprecated legacy config (`config/legacy_v1.toml`) and failed the isolated-clone test.
+- On `task_07_cross_module_audit_trace` and `task_08_webhook_hmac_rotation`, both arms found the right code (`0.857` recall) yet still failed the isolated-clone edit tests—showing why finding the right lines must be evaluated separately from shipping a passing patch.
 
 ## Quickstart (Offline)
 
@@ -69,7 +70,7 @@ cd web && npm ci && npm run build
 
 ### Optional Live Mode
 
-`--mode live` is opt-in and runs the selector arm against the [Lanius extraction API](https://api.lanius.ai/docs) (`POST /v1/extract`) over the candidate files gathered by native search:
+`--mode live` is opt-in and runs the `osp-gen1` lookup arm against the [Lanius extraction API](https://api.lanius.ai/docs) (`POST /v1/extract`) over the candidate files gathered by native search:
 
 ```bash
 export LANIUS_API_KEY="your-key-here"
@@ -105,9 +106,9 @@ task_08_webhook_hmac_rotation      failed_run                 no    4      | fai
 ```
 
 Key behaviors demonstrated on the synthetic fixture set:
-- **Native search wins on simple and burst tasks:** `native_search` passes `task_04_rate_limit_burst` directly (6 calls), whereas the selector replay cites a valid verbatim quote from deprecated `legacy_rate_limit()` and fails the clone unit test.
-- **Evidence retrieval is separated from edit completion:** on `task_08_webhook_hmac_rotation`, both arms retrieve the exact right evidence yet fail the disposable-clone unit test. Timeouts (`task_07`) remain in the denominator.
-- **Verified code-point receipts:** every span is checked for exact Unicode code-point slice equality (`text[start:end] == quoted_text`), 1-based line ranges, and per-file SHA-256 digests.
+- **Plain search wins on simple and burst tasks:** `native_search` passes `task_04_rate_limit_burst` directly (6 calls), whereas the lookup replay cites lines from deprecated `legacy_rate_limit()` and fails the isolated-clone unit test.
+- **Finding code is separated from passing edits:** on `task_08_webhook_hmac_rotation`, both arms find the exact right code lines yet fail the isolated-clone unit test. Timeouts (`task_07`) remain in the denominator.
+- **Grounded source citations:** every cited passage is confirmed verbatim against its exact file and line range in the pinned repository before scoring.
 
 ## License
 

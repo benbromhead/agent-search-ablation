@@ -51,21 +51,21 @@ export function OspGen1Explainer({ liveReplay }: OspGen1ExplainerProps) {
       title: 'Input · Candidate Files',
       icon: FileSearch,
       accent: 'text-slate-700 bg-slate-100',
-      body: 'Native grep, Python AST symbol search, and file reads gather up to 6 candidate files from the pinned repo and send the task question plus exact file text to POST /v1/extract (return_evidence=true).',
+      body: 'Standard grep, Python AST symbol search, and file reads gather up to 6 candidate files from the repo and send them with the task question to POST /v1/extract (return_evidence=true).',
     },
     {
       step: '2',
-      title: 'osp-gen1 · Evidence Selector',
+      title: 'osp-gen1 · Targeted Code Lookup',
       icon: Cpu,
       accent: 'text-indigo-700 bg-indigo-50',
-      body: 'osp-gen1 selects verbatim answer and supporting evidence spans using Unicode code-point offsets [start, end), or abstains when the requested setting is missing.',
+      body: 'osp-gen1 pinpoints the exact relevant lines inside those candidate files—or explicitly abstains when the requested setting is not configured anywhere in the repo.',
     },
     {
       step: '3',
-      title: 'Verified Result · Clone Eval',
+      title: 'Verified Edit · Isolated Clone Test',
       icon: ShieldCheck,
       accent: 'text-emerald-700 bg-emerald-50',
-      body: 'Each span is checked locally for exact slice equality (text[start:end] == quote) and file SHA-256 identity before driving the edit step in a disposable clone.',
+      body: 'Cited lines are confirmed verbatim against the source file before handing off to the edit step, which is then graded by running real unit tests in an isolated clone.',
     },
   ];
 
@@ -78,15 +78,15 @@ export function OspGen1Explainer({ liveReplay }: OspGen1ExplainerProps) {
     {
       label: 'Tasks Passed',
       value: `${selSummary?.tasks_passed ?? 0}/${selSummary?.n_cases ?? 0} vs ${nativeSummary?.tasks_passed ?? 0}/${nativeSummary?.n_cases ?? 0}`,
-      sub: 'vs native_search (+2 passes)',
+      sub: 'vs plain search (+2 passes)',
     },
     {
-      label: 'Valid-Span Rate',
+      label: 'Cited Lines Verified',
       value: `${validSpanCount}/${answeredRows.length} (${validSpanPct}%)`,
       sub: `${selSummary?.invalid_spans ?? 0} invalid · ${abstainedCount}/${abstainedCount} abstained`,
     },
     {
-      label: 'Selector Input Tokens',
+      label: 'Lookup Input Tokens',
       value: `${(selSummary?.total_measured_tokens ?? 0).toLocaleString()} tok`,
       sub: `${selSummary?.tokens_per_success ?? 0} tok/pass · LLM: null`,
     },
@@ -164,7 +164,7 @@ export function OspGen1Explainer({ liveReplay }: OspGen1ExplainerProps) {
           <span className="text-[11px] text-slate-500">
             Honest misses: <code className="font-mono text-slate-700">task_02</code> (legacy decoy)
             &amp; <code className="font-mono text-slate-700">task_07</code>/
-            <code className="font-mono text-slate-700">task_08</code> (right evidence, clone edits
+            <code className="font-mono text-slate-700">task_08</code> (found right code, clone edits
             failed)
           </span>
         </div>

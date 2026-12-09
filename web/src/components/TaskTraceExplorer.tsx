@@ -32,78 +32,75 @@ interface TaskTraceExplorerProps {
 
 const ARMS: ArmName[] = ['native_search', 'native_search_plus_selector'];
 
-const TASK_PILL_META: Record<string, { short: string; tag: string; tagClass: string }> = {
-  task_01_unique_health_port: {
-    short: 'T01',
-    tag: 'Native Fewer Calls',
-    tagClass: 'bg-emerald-100 text-emerald-800',
-  },
-  task_02_active_retry_cap: {
-    short: 'T02',
-    tag: 'Sel Wins (v2 vs v1)',
-    tagClass: 'bg-indigo-100 text-indigo-800',
-  },
-  task_03_unicode_sla_budget: {
-    short: 'T03',
-    tag: 'Unicode SLA · Tie',
-    tagClass: 'bg-emerald-100 text-emerald-800',
-  },
-  task_04_rate_limit_burst: {
-    short: 'T04',
-    tag: 'Native Wins Outright',
-    tagClass: 'bg-emerald-200/80 text-emerald-950',
-  },
-  task_05_feature_flag_precedence: {
-    short: 'T05',
-    tag: 'Sel Wins (Branch)',
-    tagClass: 'bg-indigo-100 text-indigo-800',
-  },
-  task_06_unconfigured_saml_issuer: {
-    short: 'T06',
-    tag: 'Sel Abstains',
-    tagClass: 'bg-indigo-100 text-indigo-800',
-  },
-  task_07_cross_module_audit_trace: {
-    short: 'T07',
-    tag: 'Both Timeout',
-    tagClass: 'bg-slate-200 text-slate-700',
-  },
-  task_08_webhook_hmac_rotation: {
-    short: 'T08',
-    tag: 'Right Evid · Fail Test',
-    tagClass: 'bg-rose-100 text-rose-900',
-  },
+const TASK_SHORT_LABELS: Record<string, string> = {
+  task_01_unique_health_port: 'T01',
+  task_02_active_retry_cap: 'T02',
+  task_03_unicode_sla_budget: 'T03',
+  task_04_rate_limit_burst: 'T04',
+  task_05_feature_flag_precedence: 'T05',
+  task_06_unconfigured_saml_issuer: 'T06',
+  task_07_cross_module_audit_trace: 'T07',
+  task_08_webhook_hmac_rotation: 'T08',
 };
+
+function getTaskPillStatus(
+  nat: TraceRow | undefined,
+  sel: TraceRow | undefined,
+): { tag: string; tagClass: string } {
+  if (nat?.task_passed && sel?.task_passed) {
+    return { tag: 'Plain Fewer Calls', tagClass: 'bg-emerald-100 text-emerald-800' };
+  }
+  if (!nat?.task_passed && sel?.task_passed) {
+    if (sel.outcome === 'correct_abstention') {
+      return { tag: 'osp-gen1 Abstains', tagClass: 'bg-indigo-100 text-indigo-800' };
+    }
+    return { tag: 'osp-gen1 Wins', tagClass: 'bg-indigo-100 text-indigo-800' };
+  }
+  if (nat?.task_passed && !sel?.task_passed) {
+    return { tag: 'Plain Wins Outright', tagClass: 'bg-emerald-200/80 text-emerald-950' };
+  }
+  if (nat?.timed_out && sel?.timed_out) {
+    return { tag: 'Both Timeout', tagClass: 'bg-slate-200 text-slate-700' };
+  }
+  if (nat?.outcome === 'wrong_evidence_valid_span' && sel?.outcome === 'wrong_evidence_valid_span') {
+    return { tag: 'Both Hit Decoy', tagClass: 'bg-amber-100 text-amber-900' };
+  }
+  return { tag: 'Found Code · Fail Edit', tagClass: 'bg-rose-100 text-rose-900' };
+}
+
+function getArmDisplayName(arm: ArmName): string {
+  return arm === 'native_search' ? 'Plain Search (grep/AST)' : 'Search + osp-gen1 Lookup';
+}
 
 function getOutcomeBadge(row: TraceRow) {
   switch (row.outcome) {
     case 'correct_evidence':
       return {
-        label: 'Correct Evidence · Passed',
+        label: 'Found Right Code · Passed',
         cls: 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300',
         kind: 'pass' as const,
       };
     case 'correct_abstention':
       return {
-        label: 'Correct Abstention · Passed',
+        label: 'Correctly Abstained · Passed',
         cls: 'bg-indigo-100 text-indigo-900 ring-1 ring-indigo-300',
         kind: 'pass' as const,
       };
     case 'wrong_evidence_valid_span':
       return {
-        label: 'Wrong Evidence (Valid Slice)',
+        label: 'Cited Wrong File (Decoy)',
         cls: 'bg-amber-100 text-amber-950 ring-1 ring-amber-300',
         kind: 'warn' as const,
       };
     case 'failed_run':
       return {
-        label: 'Right Evidence · Failed Unit Test',
+        label: 'Found Right Code · Edit Test Failed',
         cls: 'bg-rose-100 text-rose-900 ring-1 ring-rose-300',
         kind: 'fail' as const,
       };
     case 'timeout':
       return {
-        label: 'Timeout (5000 ms Budget)',
+        label: 'Timed Out (5000 ms Budget)',
         cls: 'bg-slate-200 text-slate-800 ring-1 ring-slate-300',
         kind: 'timeout' as const,
       };
@@ -299,20 +296,23 @@ export function TaskTraceExplorer({
       <div className="border-b border-slate-200 px-5 py-4">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">
-            Paired Per-Task Trace &amp; Disposable-Clone Verdict Inspector (8 Tasks)
+            Paired Per-Task Trace &amp; Isolated-Clone Verdict Inspector (8 Tasks)
           </h2>
           <span className="font-mono text-[11px] text-slate-500">
-            Select any task to compare receipts, clone unit tests, and exact code-point spans
+            Select any task to compare cited code lines, search steps, and isolated-clone unit tests
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
           {tasksManifest.tasks.map((task) => {
-            const meta = TASK_PILL_META[task.case_id] ?? {
-              short: task.case_id.slice(0, 7),
-              tag: task.kind,
-              tagClass: 'bg-slate-100 text-slate-700',
-            };
+            const natRow = replay.rows.find(
+              (r) => r.case_id === task.case_id && r.arm === 'native_search',
+            );
+            const selRow = replay.rows.find(
+              (r) => r.case_id === task.case_id && r.arm === 'native_search_plus_selector',
+            );
+            const pillStatus = getTaskPillStatus(natRow, selRow);
+            const shortLabel = TASK_SHORT_LABELS[task.case_id] ?? task.case_id.slice(0, 7);
             const isSelected = task.case_id === selectedTask.case_id;
             return (
               <button
@@ -326,7 +326,7 @@ export function TaskTraceExplorer({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-mono text-xs font-bold text-slate-900">{meta.short}</span>
+                  <span className="font-mono text-xs font-bold text-slate-900">{shortLabel}</span>
                   <span className="font-mono text-[9px] text-slate-400">
                     {task.kind.startsWith('read_only') ? 'READ' : 'EDIT'}
                   </span>
@@ -335,9 +335,9 @@ export function TaskTraceExplorer({
                   {task.title}
                 </div>
                 <span
-                  className={`mt-1.5 inline-block truncate rounded px-1.5 py-0.5 text-[9px] font-semibold ${meta.tagClass}`}
+                  className={`mt-1.5 inline-block truncate rounded px-1.5 py-0.5 text-[9px] font-semibold ${pillStatus.tagClass}`}
                 >
-                  {meta.tag}
+                  {pillStatus.tag}
                 </span>
               </button>
             );
@@ -364,13 +364,13 @@ export function TaskTraceExplorer({
             </div>
             <p className="mt-1 text-sm font-medium text-slate-900">{selectedTask.question}</p>
             <p className="mt-0.5 text-xs text-slate-600">
-              <strong className="text-slate-800">Gold rubric:</strong>{' '}
+              <strong className="text-slate-800">Target location:</strong>{' '}
               {goldCase?.expect_abstention
                 ? 'Expects explicit abstention (SAML 2.0 is unconfigured; runbook only has a Q3 OIDC TODO note).'
-                : `${goldCase?.expected_path} [${goldCase?.expected_start}, ${goldCase?.expected_end})`}
+                : goldCase?.expected_path}
               {goldCase?.decoy_paths && goldCase.decoy_paths.length > 0 && (
                 <span className="ml-2 text-amber-800">
-                  · Decoys: <code className="font-mono">{goldCase.decoy_paths.join(', ')}</code>
+                  · Legacy decoys: <code className="font-mono">{goldCase.decoy_paths.join(', ')}</code>
                 </span>
               )}
             </p>
@@ -416,7 +416,9 @@ export function TaskTraceExplorer({
                           arm === 'native_search' ? 'bg-emerald-600' : 'bg-indigo-600'
                         }`}
                       />
-                      <span className="font-mono text-xs font-bold text-slate-900">{arm}</span>
+                      <span className="font-mono text-xs font-bold text-slate-900">
+                        {getArmDisplayName(arm)}
+                      </span>
                       <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
                         {row.model}
                       </span>
@@ -435,7 +437,7 @@ export function TaskTraceExplorer({
                   {/* Metrics Grid */}
                   <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2.5 font-mono text-[11px] text-slate-700 sm:grid-cols-4">
                     <div>
-                      <div className="font-sans text-[10px] text-slate-400">right_evidence</div>
+                      <div className="font-sans text-[10px] text-slate-400">found_right_code</div>
                       <div
                         className={`font-bold ${row.right_evidence ? 'text-emerald-700' : 'text-rose-700'}`}
                       >
@@ -460,7 +462,7 @@ export function TaskTraceExplorer({
                       </div>
                     </div>
                     <div>
-                      <div className="font-sans text-[10px] text-slate-400">live tok/cost</div>
+                      <div className="font-sans text-[10px] text-slate-400">lookup tok/cost</div>
                       {row.selector_tokens != null ? (
                         <div className="font-semibold text-emerald-700">
                           {row.selector_tokens} tok · ${(row.measured_cost ?? 0).toFixed(6)}
@@ -471,7 +473,7 @@ export function TaskTraceExplorer({
                     </div>
                   </div>
 
-                  {/* Evidence Receipt */}
+                  {/* Cited Code Lines */}
                   <div className="mt-3">
                     {firstReceipt ? (
                       <div className="space-y-1.5">
@@ -483,21 +485,11 @@ export function TaskTraceExplorer({
                                 ? `-L${firstReceipt.end_line}`
                                 : ''}
                             </span>
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">
-                              cp [{firstReceipt.start}, {firstReceipt.end})
-                            </span>
-                            {verification &&
-                              (verification.byteDeltaStart !== 0 ||
-                                verification.byteDeltaEnd !== 0) && (
-                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                                  utf8 [{verification.utf8StartByte}, {verification.utf8EndByte})
-                                </span>
-                              )}
                           </div>
                           {verification?.sliceExactMatch && verification.sha256Match && (
                             <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
                               <ShieldCheck className="h-3 w-3" />
-                              TS slice + SHA-256 verified
+                              Verified in file
                             </span>
                           )}
                         </div>
@@ -511,7 +503,7 @@ export function TaskTraceExplorer({
                       </div>
                     ) : (
                       <div className="rounded-lg border border-dashed border-indigo-300 bg-indigo-50/50 px-3 py-3 text-xs text-indigo-900">
-                        Explicit abstention — zero evidence spans emitted.
+                        Explicitly abstained — no file lines cited (setting not configured in repo).
                       </div>
                     )}
                   </div>
@@ -633,7 +625,7 @@ export function TaskTraceExplorer({
                       />
                     )}
                     <span className="font-mono text-[10px] text-slate-400">
-                      {f.codePointLength}cp
+                      {f.text.split('\n').length}L
                     </span>
                   </div>
                 </button>
@@ -655,14 +647,10 @@ export function TaskTraceExplorer({
                     DEPRECATED V1 DECOY
                   </span>
                 )}
-                {activeFile && activeFile.utf8ByteLength !== activeFile.codePointLength && (
-                  <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-800">
-                    {activeFile.codePointLength} cp / {activeFile.utf8ByteLength} UTF-8 B
-                  </span>
-                )}
               </div>
               <div className="mt-0.5 font-mono text-[10px] text-slate-400">
-                sha256: {activeFile?.sha256.slice(0, 24)}…
+                {activeFile ? `${activeFile.text.split('\n').length} lines` : ''} · sha256:{' '}
+                {activeFile?.sha256.slice(0, 16)}…
               </div>
             </div>
 
@@ -682,12 +670,12 @@ export function TaskTraceExplorer({
                         sp.arm === 'native_search' ? 'bg-emerald-600' : 'bg-indigo-600'
                       }`}
                     />
-                    {sp.arm} {sp.lines} [{sp.start}, {sp.end})
+                    {sp.arm === 'native_search' ? 'Plain Search' : 'osp-gen1'} {sp.lines}
                   </span>
                 ))
               ) : (
                 <span className="text-[11px] text-slate-400">
-                  No receipt span cited on this file for {selectedTask.case_id}
+                  No lines cited in this file for {selectedTask.case_id}
                 </span>
               )}
             </div>
@@ -710,9 +698,6 @@ export function TaskTraceExplorer({
                     >
                       <td className="w-9 select-none border-r border-slate-200/80 px-2 py-0.5 text-right text-[10px] text-slate-400">
                         {line.lineNumber}
-                      </td>
-                      <td className="w-12 select-none border-r border-slate-200/60 px-2 py-0.5 text-right text-[10px] text-slate-400">
-                        {line.startCp}
                       </td>
                       <td className="whitespace-pre px-3 py-0.5 text-slate-800">
                         {segs.map((seg, idx) =>

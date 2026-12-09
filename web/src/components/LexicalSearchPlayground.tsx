@@ -11,7 +11,7 @@ interface LexicalSearchPlaygroundProps {
 const PRESET_QUERIES = [
   { label: 'max_retries (v1 vs v2 decoy)', query: 'max_retries' },
   { label: 'rate_limit (legacy trap)', query: 'rate_limit' },
-  { label: 'Café / € (UTF-8 drift)', query: 'Café' },
+  { label: 'Café (EU-Central runbook)', query: 'Café' },
   { label: 'SAML (absent feature)', query: 'SAML' },
   { label: 'verify_webhook_hmac', query: 'verify_webhook_hmac' },
   { label: 'DEFAULT_HEALTH_PORT', query: 'DEFAULT_HEALTH_PORT' },
@@ -47,16 +47,16 @@ export function LexicalSearchPlayground({
           <div className="flex items-center gap-2">
             <Search className="h-4 w-4 text-indigo-600" />
             <h2 className="text-sm font-semibold text-slate-900">
-              Interactive Client-Side Lexical Search Playground (Pure TypeScript)
+              Interactive Code Search Playground (Browser Grep)
             </h2>
             <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
               12 beacon-config-service files
             </span>
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Search the pinned synthetic repository directly in your browser to inspect line hits, v1
-            decoys (<code>legacy_v1.toml</code>, <code>changelog_v1.md</code>), and exact Unicode
-            code-point vs. UTF-8 byte offsets
+            Search the repository directly in your browser to see which lines plain grep hits,
+            including deprecated v1 decoy files (<code>legacy_v1.toml</code>,{' '}
+            <code>changelog_v1.md</code>) alongside active code
           </p>
         </div>
 
@@ -135,9 +135,8 @@ export function LexicalSearchPlayground({
             <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-3 py-2">File &amp; Line</th>
-                <th className="px-3 py-2">Matched Line</th>
-                <th className="px-3 py-2">Code-Point Span</th>
-                <th className="px-3 py-2">UTF-8 Bytes</th>
+                <th className="px-3 py-2">Found Code Line</th>
+                <th className="px-3 py-2">Source Status</th>
                 <th className="px-3 py-2 text-right">Inspect</th>
               </tr>
             </thead>
@@ -148,35 +147,24 @@ export function LexicalSearchPlayground({
                   className={hit.isLegacyDecoy ? 'bg-amber-50/45' : 'bg-white hover:bg-slate-50'}
                 >
                   <td className="whitespace-nowrap px-3 py-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-slate-900">
-                        {hit.path}:L{hit.lineNumber}
-                      </span>
-                      {hit.isLegacyDecoy && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 font-sans text-[9px] font-bold text-amber-900">
-                          <AlertTriangle className="h-2.5 w-2.5" />
-                          V1 DECOY
-                        </span>
-                      )}
-                    </div>
+                    <span className="font-semibold text-slate-900">
+                      {hit.path}:L{hit.lineNumber}
+                    </span>
                   </td>
-                  <td className="max-w-md truncate px-3 py-2 text-slate-700" title={hit.lineText}>
+                  <td className="max-w-xl truncate px-3 py-2 text-slate-700" title={hit.lineText}>
                     {hit.lineText.trim()}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 font-semibold text-emerald-800">
-                    [{hit.startCp}, {hit.endCp})
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2">
-                    <span
-                      className={
-                        hit.hasUtf8Drift
-                          ? 'rounded bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-800'
-                          : 'text-slate-500'
-                      }
-                    >
-                      [{hit.utf8StartByte}, {hit.utf8EndByte})
-                      {hit.hasUtf8Drift ? ' (drift)' : ''}
-                    </span>
+                  <td className="whitespace-nowrap px-3 py-2 font-sans">
+                    {hit.isLegacyDecoy ? (
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                        <AlertTriangle className="h-2.5 w-2.5" />
+                        Deprecated V1 Decoy
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                        Active Code
+                      </span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">
                     <button
