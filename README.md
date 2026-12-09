@@ -4,6 +4,39 @@ A single-variable ablation harness comparing native code search (lexical grep, P
 
 **Live Static Demo:** <https://benbromhead.github.io/agent-search-ablation/> — interactive explorer displaying the archived live `osp-gen1` run (`2026-12-09`) by default, with a one-click toggle to the offline synthetic fixture replay.
 
+## How `osp-gen1` is used
+
+In this single-variable ablation, both arms share the exact same native code search (`grep`, Python AST symbol search, and file reads), task prompts, budgets, and disposable-clone tests. Only one tool changes:
+
+1. **Input (candidate code from native search):** Native search gathers up to 6 candidate files from the pinned repository. The harness sends the task question and those exact candidate file texts to `POST /v1/extract` (`model=osp-gen1`, `return_evidence=true`).
+2. **Extraction (`osp-gen1` selector):** Rather than generating new prose or guessing line numbers, `osp-gen1` returns exact verbatim answer and supporting evidence spans as half-open Unicode code-point offsets (`[start, end)`), or abstains when the requested setting is absent from the codebase.
+3. **Verified result:** Each returned span is checked locally for exact character-slice equality (`text[start:end] == quoted_text`) and file SHA-256 identity before handing off to the edit step, which is then scored separately in a disposable repository clone.
+
+## Measured `osp-gen1` performance (2026-12-09)
+
+All figures below come directly from the archived live run in [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json) and [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt) (no new API calls are required to inspect or replay them):
+
+| Metric | Measured Live `osp-gen1` Result |
+| --- | --- |
+| Endpoint & calls | `POST /v1/extract` (`model=osp-gen1`, `effort=auto`, `return_evidence=true`) · **8** selector calls (`43` total arm tool calls vs `35` native) |
+| Live task pass rate | **5/8 (62.5%)** vs **3/8 (37.5%)** for `native_search` (`3/6` vs `2/6` clone edits; `1/1` vs `0/1` abstention) |
+| Valid-span rate | **7/7 (100%)** answered tasks verified verbatim (`0` invalid spans) + **1/1** abstention (`task_06_unconfigured_saml_issuer`) |
+| Evidence recall | **6/7 (85.7%)** on both arms |
+| Input tokens | **2,591** selector input tokens (`518.2` tokens / passed task; downstream coding-LLM tokens remain `null`) |
+| Measured USD cost | **$0.000078** total across 8 calls |
+| Provider compute latency | **91.8 ms** avg (`72.3 ms` median; `53.3–256.6 ms` range; `734.7 ms` total) |
+| End-to-end client latency | **1.15 s** avg per task (`1.10 s` avg network round-trip + local clone tests; `9.24 s` total e2e) |
+
+| Arm | Tasks Passed | Clone Edits | Evid. Recall | Abstention | Wrong-Valid | Failed Runs | Calls | Selector Tokens | Measured Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `native_search` | 3/8 (37.5%) | 2/6 | 0.857 (6/7) | 0.000 (0/1) | 2 | 3 | 35 | null | null |
+| `native_search_plus_selector` | 5/8 (62.5%) | 3/6 | 0.857 (6/7) | 1.000 (1/1) | 1 | 2 | 43 | 2,591 | $0.000078 |
+
+**Honest misses & findings:**
+- Adding the live `osp-gen1` selector lifted task pass rate from `3/8` to `5/8` (`+2` passes: clean branch isolation on `task_05_feature_flag_precedence` and `1/1` abstention on unconfigured `task_06_unconfigured_saml_issuer`).
+- On `task_02_active_retry_cap`, both arms still cited the legacy decoy (`config/legacy_v1.toml`) and failed the clone test (`wrong_evidence_valid_span`).
+- On `task_07_cross_module_audit_trace` and `task_08_webhook_hmac_rotation`, both arms retrieved right evidence (`0.857` recall) yet failed the disposable-clone edit tests (`failed_run`), illustrating why retrieval recall must be measured separately from edit completion.
+
 ## Quickstart (Offline)
 
 Requires Python 3.11+ (zero third-party runtime dependencies).
@@ -44,20 +77,6 @@ python -m demo search-ablation --mode live --max-calls 8 --json-out ablation-liv
 ```
 
 Missing `LANIUS_API_KEY` or exceeding `--max-calls` exits with code `2` without falling back to fixture mode.
-
-## Live `osp-gen1` Run (2026-12-09)
-
-Executed live against the Lanius API (`POST /v1/extract`, `model=osp-gen1`, `effort=auto`, `return_evidence=true`, 8 sequential selector calls; avg `91.8 ms` provider compute / `1.10 s` network round-trip; `2,591` total selector input tokens; `$0.000078` total billed cost; downstream coding-LLM tokens remain `null`). Full captured artifacts: [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt) and [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json).
-
-| Arm | Tasks Passed | Clone Edits | Evid. Recall | Abstention | Wrong-Valid | Failed Runs | Calls | Selector Tokens | Measured Cost |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `native_search` | 3/8 (37.5%) | 2/6 | 0.857 (6/7) | 0.000 (0/1) | 2 | 3 | 35 | null | null |
-| `native_search_plus_selector` | 5/8 (62.5%) | 3/6 | 0.857 (6/7) | 1.000 (1/1) | 1 | 2 | 43 | 2,591 | $0.000078 |
-
-**Honest misses & findings:**
-- Adding the live `osp-gen1` selector lifted task pass rate from `3/8` to `5/8` (`+2` passes: clean branch isolation on `task_05_feature_flag_precedence` and `1/1` abstention on unconfigured `task_06_unconfigured_saml_issuer`).
-- On `task_02_active_retry_cap`, both arms still cited the legacy decoy (`config/legacy_v1.toml`) and failed the clone test (`wrong_evidence_valid_span`).
-- On `task_07_cross_module_audit_trace` and `task_08_webhook_hmac_rotation`, both arms retrieved right evidence (`0.857` recall) yet failed the disposable-clone edit tests (`failed_run`), illustrating why retrieval recall must be measured separately from edit completion.
 
 ## Sample Output (Offline Synthetic Fixture Replay)
 

@@ -11,6 +11,7 @@ import {
 import type { DatasetMode } from './types/dataset';
 import { AblationChartsSection } from './components/AblationChartsSection';
 import { LexicalSearchPlayground } from './components/LexicalSearchPlayground';
+import { OspGen1Explainer } from './components/OspGen1Explainer';
 import { TaskTraceExplorer } from './components/TaskTraceExplorer';
 
 export function App() {
@@ -127,6 +128,9 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-[1400px] space-y-5 px-6 py-5">
+        {/* How osp-gen1 is used & Measured Performance Strip */}
+        <OspGen1Explainer liveReplay={ABLATION_DATASET.liveReplay} />
+
         {/* Headline KPI Cards */}
         <section aria-label="Headline Ablation Metrics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
