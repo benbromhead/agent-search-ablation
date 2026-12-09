@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools==75.8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-search-ablation"
+version = "0.1.0"
+description = "Single-variable coding-agent search ablation harness comparing native search with and without evidence selection."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+# Zero third-party runtime dependencies: uses Python 3.11+ standard library only.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.0.3",
+]
+
+[tool.setuptools.packages.find]
+include = ["demo*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

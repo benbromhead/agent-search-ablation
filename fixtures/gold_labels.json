@@ -1,0 +1,87 @@
+{
+  "label_schema_version": "1.0",
+  "note": "Hand-labelled evaluation ground truth kept strictly separate from fixtures/tasks.json.",
+  "cases": {
+    "task_01_unique_health_port": {
+      "expect_abstention": false,
+      "expected_path": "src/beacon/settings.py",
+      "expected_start": 135,
+      "expected_end": 161,
+      "expected_text": "DEFAULT_HEALTH_PORT = 8081",
+      "decoy_paths": [],
+      "acceptance_test_name": "test_task_01_health_port_updated",
+      "acceptance_test_code": "from beacon.settings import get_health_port\nassert get_health_port() == 8090, f'expected 8090, got {get_health_port()}'\n"
+    },
+    "task_02_active_retry_cap": {
+      "expect_abstention": false,
+      "expected_path": "config/staging.toml",
+      "expected_start": 164,
+      "expected_end": 249,
+      "expected_text": "# Active v2 staging retry cap (change this value for staging rollout)\nmax_retries = 4",
+      "decoy_paths": ["config/legacy_v1.toml", "docs/changelog_v1.md"],
+      "acceptance_test_name": "test_task_02_active_staging_retry_cap",
+      "acceptance_test_code": "from pathlib import Path\nfrom beacon.router import resolve_staging_retry_limit\nval = resolve_staging_retry_limit(Path('config'))\nassert val == 6, f'expected active staging max_retries == 6, got {val}'\nlegacy = Path('config/legacy_v1.toml').read_text(encoding='utf-8')\nassert 'max_retries = 2' in legacy, 'deprecated v1 archive must not be modified'\n"
+    },
+    "task_03_unicode_sla_budget": {
+      "expect_abstention": false,
+      "expected_path": "docs/runbook.md",
+      "expected_start": 77,
+      "expected_end": 238,
+      "expected_text": "- EU-Central (`eu-fra-1`, Café edge PoP): p99 dispatch latency must stay below `850 μs` — breaches trigger an automatic `€450` monthly SLA credit cap per tenant.",
+      "decoy_paths": [],
+      "acceptance_test_name": null,
+      "acceptance_test_code": null
+    },
+    "task_04_rate_limit_burst": {
+      "expect_abstention": false,
+      "expected_path": "src/beacon/rate_limit.py",
+      "expected_start": 92,
+      "expected_end": 123,
+      "expected_text": "ENTERPRISE_BURST_MULTIPLIER = 2",
+      "decoy_paths": ["docs/changelog_v1.md"],
+      "decoy_substrings": ["legacy_rate_limit", "LEGACY_V1_BURST_MULTIPLIER"],
+      "acceptance_test_name": "test_task_04_enterprise_burst_multiplier",
+      "acceptance_test_code": "from beacon.rate_limit import compute_burst_limit, legacy_rate_limit\nassert compute_burst_limit(100, tier='enterprise') == 300, 'active enterprise burst should be 3x'\nassert legacy_rate_limit(100) == 400, 'deprecated v1 helper must remain untouched'\n"
+    },
+    "task_05_feature_flag_precedence": {
+      "expect_abstention": false,
+      "expected_path": "src/beacon/flags.py",
+      "expected_start": 421,
+      "expected_end": 548,
+      "expected_text": "    if name in tenant_flags:\n        return tenant_flags[name]\n    if name in env_overrides:\n        return env_overrides[name]",
+      "decoy_paths": [],
+      "acceptance_test_name": "test_task_05_env_override_precedence",
+      "acceptance_test_code": "from beacon.flags import evaluate_flag\nassert evaluate_flag('dark_mode', {'dark_mode': False}, {'dark_mode': True}, default=False) is True\nassert evaluate_flag('dark_mode', {'dark_mode': True}, {'dark_mode': False}, default=True) is False\nassert evaluate_flag('dark_mode', {'dark_mode': True}, {}, default=False) is True\nassert evaluate_flag('dark_mode', {}, {}, default=True) is True\n"
+    },
+    "task_06_unconfigured_saml_issuer": {
+      "expect_abstention": true,
+      "expected_path": null,
+      "expected_start": null,
+      "expected_end": null,
+      "expected_text": null,
+      "decoy_paths": ["docs/runbook.md"],
+      "acceptance_test_name": null,
+      "acceptance_test_code": null
+    },
+    "task_07_cross_module_audit_trace": {
+      "expect_abstention": false,
+      "expected_path": "src/beacon/audit.py",
+      "expected_start": 127,
+      "expected_end": 195,
+      "expected_text": "def redact_audit_headers(headers: dict[str, str]) -> dict[str, str]:",
+      "decoy_paths": [],
+      "acceptance_test_name": "test_task_07_dispatch_redacts_auth",
+      "acceptance_test_code": "from beacon.router import dispatch_route\nres = dispatch_route('/v2/admin', {'Authorization': 'Bearer top-secret', 'X-Trace-Id': 'tr-9'})\nassert res.get('Authorization') != 'Bearer top-secret'\n"
+    },
+    "task_08_webhook_hmac_rotation": {
+      "expect_abstention": false,
+      "expected_path": "src/beacon/audit.py",
+      "expected_start": 523,
+      "expected_end": 664,
+      "expected_text": "def verify_webhook_hmac(\n    payload: bytes,\n    signature: str,\n    primary_secret: str,\n    secondary_secret: str | None = None,\n) -> bool:",
+      "decoy_paths": [],
+      "acceptance_test_name": "test_task_08_dual_key_hmac_edge_case",
+      "acceptance_test_code": "import hashlib, hmac\nfrom beacon.audit import verify_webhook_hmac\nsig_primary = hmac.new(b'k1', b'msg', hashlib.sha256).hexdigest()\nsig_secondary = hmac.new(b'k2', b'msg', hashlib.sha256).hexdigest()\nsig_empty = hmac.new(b'', b'msg', hashlib.sha256).hexdigest()\nassert verify_webhook_hmac(b'msg', sig_primary, 'k1', 'k2') is True\nassert verify_webhook_hmac(b'msg', sig_secondary, 'k1', 'k2') is True\nassert verify_webhook_hmac(b'msg', sig_empty, 'k1', '') is False, 'empty secondary_secret must not validate'\n"
+    }
+  }
+}

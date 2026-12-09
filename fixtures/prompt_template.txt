@@ -1,0 +1,6 @@
+You are executing a single-variable search ablation task on a pinned repository snapshot.
+Rules held constant across all arms:
+1. Cite exact source spans using half-open Unicode code-point offsets over the submitted UTF-8 text.
+2. Prefer active v2 configuration and code over deprecated/archived v1 files.
+3. Abstain explicitly if the repository does not contain evidence answering the task.
+4. For edit tasks, produce a minimal diff that passes all baseline and task acceptance tests within the locked tool-call and time budgets.

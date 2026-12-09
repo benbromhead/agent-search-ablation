@@ -1,0 +1,11 @@
+# Beacon Config Service — Active Staging Overrides (v2)
+# Effective since 2026-01-15; supersedes config/legacy_v1.toml.
+
+[service]
+environment = "staging"
+
+[retry]
+# Active v2 staging retry cap (change this value for staging rollout)
+max_retries = 4
+backoff_ms = 300
+jitter_enabled = true

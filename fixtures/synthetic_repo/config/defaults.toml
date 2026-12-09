@@ -1,0 +1,15 @@
+# Beacon Config Service — Default Settings (v2)
+# Active configuration baseline for beacon-config-service.
+
+[service]
+name = "beacon-config-service"
+version = "2.4.0"
+health_port = 8081
+
+[retry]
+max_retries = 3
+backoff_ms = 250
+
+[rate_limit]
+default_rpm = 120
+enterprise_burst_multiplier = 2

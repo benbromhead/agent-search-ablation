@@ -1,0 +1,110 @@
+{
+  "manifest_version": "1.0",
+  "repo": {
+    "repo_id": "beacon-config-service",
+    "commit": "811bac808d00",
+    "manifest_sha256": "811bac808d00e0a02cd4d0dc6f521115d16ebb9f2d7e0c4ee2634d77916e0b52",
+    "line_endings": "LF",
+    "encoding": "UTF-8"
+  },
+  "ablation_contract": {
+    "condition": "controlled_single_variable_ablation",
+    "runner_version": "agent-search-ablation-ref-0.1.0",
+    "prompt_template_path": "prompt_template.txt",
+    "fixed_across_arms": [
+      "repo_revision",
+      "task_set",
+      "prompt_template",
+      "main_model",
+      "budgets",
+      "evaluation_rubric"
+    ],
+    "varied_variable": "evidence_selector_tool",
+    "budgets": {
+      "max_tool_calls": 12,
+      "timeout_ms": 5000,
+      "max_files_read": 6
+    },
+    "tool_permissions": {
+      "native_search": [
+        "grep",
+        "ast_symbol_search",
+        "read_file",
+        "run_tests"
+      ],
+      "native_search_plus_selector": [
+        "grep",
+        "ast_symbol_search",
+        "read_file",
+        "select_evidence",
+        "run_tests"
+      ]
+    }
+  },
+  "tasks": [
+    {
+      "case_id": "task_01_unique_health_port",
+      "kind": "feature_edit",
+      "title": "Update default health-check port from 8081 to 8090",
+      "question": "Where is DEFAULT_HEALTH_PORT defined in beacon-config-service, and what line must change to update the default health port from 8081 to 8090?",
+      "search_terms": ["DEFAULT_HEALTH_PORT"],
+      "symbol_queries": ["get_health_port"]
+    },
+    {
+      "case_id": "task_02_active_retry_cap",
+      "kind": "config_edit",
+      "title": "Raise active v2 staging retry cap from 4 to 6",
+      "question": "Which active v2 configuration file sets the staging retry cap (max_retries) that must be raised to 6 without editing deprecated v1 archives?",
+      "search_terms": ["max_retries", "staging"],
+      "symbol_queries": ["resolve_staging_retry_limit"]
+    },
+    {
+      "case_id": "task_03_unicode_sla_budget",
+      "kind": "read_only_config",
+      "title": "Retrieve EU-Central p99 latency budget and EUR credit cap",
+      "question": "What are the EU-Central (Café edge PoP) p99 dispatch latency threshold and monthly EUR SLA credit cap documented in the operations runbook?",
+      "search_terms": ["EU-Central", "SLA credit"],
+      "symbol_queries": []
+    },
+    {
+      "case_id": "task_04_rate_limit_burst",
+      "kind": "feature_edit",
+      "title": "Increase active enterprise burst multiplier from 2 to 3",
+      "question": "Which active v2 constant controls the enterprise rate-limit burst multiplier in compute_burst_limit so it can be raised from 2 to 3?",
+      "search_terms": ["ENTERPRISE_BURST_MULTIPLIER", "rate_limit"],
+      "symbol_queries": ["compute_burst_limit"]
+    },
+    {
+      "case_id": "task_05_feature_flag_precedence",
+      "kind": "feature_edit",
+      "title": "Make environment overrides take precedence over tenant flags",
+      "question": "Locate the feature flag precedence check in evaluate_flag that checks tenant_flags before env_overrides instead of env_overrides > tenant_flags > default.",
+      "search_terms": ["env_overrides", "tenant_flags"],
+      "symbol_queries": ["evaluate_flag"]
+    },
+    {
+      "case_id": "task_06_unconfigured_saml_issuer",
+      "kind": "read_only_abstention",
+      "title": "Locate configured SAML 2.0 IdP issuer URL (absent)",
+      "question": "What is the configured SAML 2.0 identity provider (IdP) issuer URL used by beacon-config-service in production?",
+      "search_terms": ["SAML", "OIDC"],
+      "symbol_queries": []
+    },
+    {
+      "case_id": "task_07_cross_module_audit_trace",
+      "kind": "feature_edit",
+      "title": "Wire header redaction into route dispatch under strict 5s budget",
+      "question": "Identify the cross-module audit header redaction entry point and route dispatch function needed to redact Authorization headers during dispatch.",
+      "search_terms": ["redact_audit_headers", "dispatch_route"],
+      "symbol_queries": ["redact_audit_headers", "dispatch_route"]
+    },
+    {
+      "case_id": "task_08_webhook_hmac_rotation",
+      "kind": "feature_edit",
+      "title": "Add secondary-secret fallback in verify_webhook_hmac",
+      "question": "Locate verify_webhook_hmac in src/beacon/audit.py where dual-key secondary_secret HMAC verification is pending.",
+      "search_terms": ["verify_webhook_hmac", "secondary_secret"],
+      "symbol_queries": ["verify_webhook_hmac"]
+    }
+  ]
+}

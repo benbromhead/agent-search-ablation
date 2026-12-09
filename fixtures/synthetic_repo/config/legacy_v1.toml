@@ -1,0 +1,8 @@
+# DEPRECATED v1 ARCHIVE — DO NOT EDIT FOR v2 ROLLOUTS
+# Retained only for historical incident comparisons.
+# Active staging overrides live in config/staging.toml.
+
+[retry]
+# Legacy v1 staging retry cap (superseded by config/staging.toml)
+max_retries = 2
+backoff_ms = 500

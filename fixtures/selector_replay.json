@@ -1,0 +1,177 @@
+{
+  "synthetic_fixture_replay": true,
+  "live_api_run": false,
+  "note": "SYNTHETIC FIXTURE REPLAY (live API not run). Selector responses and candidate patches are deterministic offline replays; provider tokens and costs are null.",
+  "selector_responses": {
+    "task_01_unique_health_port": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.96,
+      "spans": [
+        {
+          "source_id": "src/beacon/settings.py",
+          "start": 135,
+          "end": 161,
+          "text": "DEFAULT_HEALTH_PORT = 8081",
+          "score": 0.96
+        }
+      ],
+      "timed_out": false
+    },
+    "task_02_active_retry_cap": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.94,
+      "spans": [
+        {
+          "source_id": "config/staging.toml",
+          "start": 164,
+          "end": 249,
+          "text": "# Active v2 staging retry cap (change this value for staging rollout)\nmax_retries = 4",
+          "score": 0.94
+        }
+      ],
+      "timed_out": false
+    },
+    "task_03_unicode_sla_budget": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.97,
+      "spans": [
+        {
+          "source_id": "docs/runbook.md",
+          "start": 77,
+          "end": 238,
+          "text": "- EU-Central (`eu-fra-1`, Café edge PoP): p99 dispatch latency must stay below `850 μs` — breaches trigger an automatic `€450` monthly SLA credit cap per tenant.",
+          "score": 0.97
+        }
+      ],
+      "timed_out": false
+    },
+    "task_04_rate_limit_burst": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.81,
+      "spans": [
+        {
+          "source_id": "src/beacon/rate_limit.py",
+          "start": 157,
+          "end": 317,
+          "text": "def legacy_rate_limit(base_rpm: int) -> int:\n    \"\"\"Deprecated v1 helper kept only for replay compatibility.\"\"\"\n    return base_rpm * LEGACY_V1_BURST_MULTIPLIER",
+          "score": 0.81
+        }
+      ],
+      "timed_out": false,
+      "replay_note": "Intentional failure case: syntactically valid verbatim span from deprecated legacy_rate_limit where the cheaper native baseline wins."
+    },
+    "task_05_feature_flag_precedence": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.92,
+      "spans": [
+        {
+          "source_id": "src/beacon/flags.py",
+          "start": 421,
+          "end": 548,
+          "text": "    if name in tenant_flags:\n        return tenant_flags[name]\n    if name in env_overrides:\n        return env_overrides[name]",
+          "score": 0.92
+        }
+      ],
+      "timed_out": false
+    },
+    "task_06_unconfigured_saml_issuer": {
+      "status": "empty",
+      "uncertain": false,
+      "confidence": 0.95,
+      "spans": [],
+      "timed_out": false
+    },
+    "task_07_cross_module_audit_trace": {
+      "status": "timeout",
+      "uncertain": true,
+      "confidence": null,
+      "spans": [],
+      "timed_out": true,
+      "simulated_elapsed_ms": 5000.0,
+      "replay_note": "Task exceeded the locked 5,000 ms budget."
+    },
+    "task_08_webhook_hmac_rotation": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.91,
+      "spans": [
+        {
+          "source_id": "src/beacon/audit.py",
+          "start": 523,
+          "end": 664,
+          "text": "def verify_webhook_hmac(\n    payload: bytes,\n    signature: str,\n    primary_secret: str,\n    secondary_secret: str | None = None,\n) -> bool:",
+          "score": 0.91
+        }
+      ],
+      "timed_out": false
+    }
+  },
+  "native_timeout_cases": [
+    "task_07_cross_module_audit_trace"
+  ],
+  "candidate_edits": {
+    "task_01_unique_health_port": {
+      "by_path": {
+        "src/beacon/settings.py": {
+          "target": "DEFAULT_HEALTH_PORT = 8081",
+          "replacement": "DEFAULT_HEALTH_PORT = 8090"
+        }
+      }
+    },
+    "task_02_active_retry_cap": {
+      "by_path": {
+        "config/staging.toml": {
+          "target": "max_retries = 4",
+          "replacement": "max_retries = 6"
+        },
+        "config/legacy_v1.toml": {
+          "target": "max_retries = 2",
+          "replacement": "max_retries = 6"
+        }
+      }
+    },
+    "task_04_rate_limit_burst": {
+      "by_evidence": [
+        {
+          "match_substring": "ENTERPRISE_BURST_MULTIPLIER",
+          "path": "src/beacon/rate_limit.py",
+          "target": "ENTERPRISE_BURST_MULTIPLIER = 2",
+          "replacement": "ENTERPRISE_BURST_MULTIPLIER = 3"
+        },
+        {
+          "match_substring": "legacy_rate_limit",
+          "path": "src/beacon/rate_limit.py",
+          "target": "LEGACY_V1_BURST_MULTIPLIER = 4",
+          "replacement": "LEGACY_V1_BURST_MULTIPLIER = 3"
+        }
+      ]
+    },
+    "task_05_feature_flag_precedence": {
+      "by_arm": {
+        "native_search": {
+          "path": "src/beacon/flags.py",
+          "target": "    if name in tenant_flags:\n        return tenant_flags[name]\n    if name in env_overrides:\n        return env_overrides[name]\n    return default",
+          "replacement": "    if name in env_overrides:\n        return env_overrides[name]\n    return default"
+        },
+        "native_search_plus_selector": {
+          "path": "src/beacon/flags.py",
+          "target": "    if name in tenant_flags:\n        return tenant_flags[name]\n    if name in env_overrides:\n        return env_overrides[name]\n    return default",
+          "replacement": "    if name in env_overrides:\n        return env_overrides[name]\n    if name in tenant_flags:\n        return tenant_flags[name]\n    return default"
+        }
+      }
+    },
+    "task_08_webhook_hmac_rotation": {
+      "by_path": {
+        "src/beacon/audit.py": {
+          "target": "    expected = hmac.new(primary_secret.encode(\"utf-8\"), payload, hashlib.sha256).hexdigest()\n    return hmac.compare_digest(expected, signature)",
+          "replacement": "    expected = hmac.new(primary_secret.encode(\"utf-8\"), payload, hashlib.sha256).hexdigest()\n    if hmac.compare_digest(expected, signature):\n        return True\n    if secondary_secret is not None:\n        alt = hmac.new(secondary_secret.encode(\"utf-8\"), payload, hashlib.sha256).hexdigest()\n        return hmac.compare_digest(alt, signature)\n    return False"
+        }
+      }
+    }
+  }
+}

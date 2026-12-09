@@ -1,0 +1,53 @@
+name: CI (Fixture Path Only)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-fixture:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package and dev dependencies (editable)
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+
+      - name: Run offline fixture ablation replay
+        run: python -m demo search-ablation --mode fixture --json-out /tmp/ablation-ci.json
+
+      - name: Validate exported trace schema
+        run: python -m demo search-ablation --validate-trace /tmp/ablation-ci.json
+
+      - name: Run unit and contract tests
+        run: python -m pytest -q
+
+  build-web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Typecheck and build static web bundle
+        run: npm run build
